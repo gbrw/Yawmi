@@ -1,0 +1,21 @@
+name = "yawmi-push"
+main = "index.ts"
+compatibility_date = "2026-07-01"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://your-yawmi.pages.dev"
+VAPID_SUBJECT = "mailto:owner@example.invalid"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yawmi-push"
+# Dummy binding for the local emulator. Replace only for an authorized deployment.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = false

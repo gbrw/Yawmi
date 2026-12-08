@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+
+test("Azkar counter resumes, advances, and undoes a repetition across reloads", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-04T08:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("link", { name: /أذكار الصباح/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "سورة الإخلاص", exact: true }),
+  ).toBeVisible();
+  const counter = page.getByRole("button", { name: /تسجيل تكرار/ });
+  await counter.click();
+  await expect(counter).toContainText("١ / ٣");
+  await page.reload();
+  await expect(counter).toContainText("١ / ٣");
+  await counter.click();
+  await expect(counter).toContainText("٢ / ٣");
+  await counter.click();
+  await expect(
+    page.getByRole("progressbar", { name: "تقدّم الأذكار" }),
+  ).toHaveAttribute("value", "1");
+  await expect(counter).toContainText("٠ / ١");
+  await page.getByRole("button", { name: "تراجع" }).click();
+  await expect(counter).toContainText("٢ / ٣");
+});
+
+test("Quran text, reading progress, bookmarks and resume work offline", async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-04T08:00:00Z"));
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(() => Boolean(navigator.serviceWorker.controller)),
+    )
+    .toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("link", { name: /ورد القرآن/ }).click();
+  await expect(
+    page.getByText("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", { exact: false }).first(),
+  ).toBeVisible();
+  const marker = page.getByRole("button", {
+    name: "علامة الآية ١ من سورة الفاتحة",
+  });
+  await marker.click();
+  await expect(marker).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("combobox", { name: "قرأت حتى", exact: true })
+    .selectOption("5");
+  await page.getByRole("button", { name: "حفظ القراءة", exact: true }).click();
+  await expect(
+    page.getByRole("progressbar", { name: "هدف القرآن اليومي" }),
+  ).toHaveAttribute("value", "5");
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "علامة الآية ٦ من سورة الفاتحة" }),
+  ).toBeVisible();
+  await page.getByText("علامات القراءة", { exact: true }).click();
+  await page.getByRole("button", { name: "الفاتحة · ١" }).click();
+  await expect(marker).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Friday program opens Al-Kahf, saves supplication, and applies reminder preferences", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-04T14:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("link", { name: /برنامج الجمعة/ }).click();
+  await expect(page.getByText("اليوم الجمعة", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "تسجيل الدعاء", exact: true }).click();
+  await expect(page.getByText("الدعاء مسجّل", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /افتح سورة الكهف/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "سورة الكهف", exact: true, level: 2 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "علامة الآية ١ من سورة الكهف" }),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "الإعدادات" })
+    .click();
+  await page.getByRole("button", { name: "الورد ومواعيد الجمعة" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: "الدعاء عند العصر" }).uncheck();
+  await dialog
+    .getByRole("button", { name: "حفظ إعدادات الأذكار والورد" })
+    .click();
+  await expect(dialog.getByRole("status")).toContainText("حُفظت الإعدادات");
+  await dialog.getByRole("button", { name: "إغلاق" }).click();
+  await page.goto("/#worship/friday");
+  await expect(page.getByText("الدعاء مسجّل", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "بداية وقت التذكير بالدعاء" }),
+  ).toContainText("متوقّف");
+});

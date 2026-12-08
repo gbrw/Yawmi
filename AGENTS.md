@@ -1,0 +1,10 @@
+# Yawmi engineering rules
+
+- Implement the phases in ROADMAP.md in order. Stop for explicit approval at every phase boundary. Maintain PROGRESS.md with executed checks and unresolved work. Obtain explicit permission before deployment, paid provisioning or irreversible changes.
+- Yawmi is a personal, Arabic-first, RTL, iPhone-focused PWA. Use React, strict TypeScript, Vite, Tailwind, shadcn/ui, Lucide, Dexie, Workbox, Vitest and Playwright. Keep fonts and content local. Support light, dark and system appearance, keyboard navigation, reduced motion and safe areas.
+- Keep all personal data in IndexedDB. The app has no account, cloud sync, runtime AI, paid API or required operating costs. Cloudflare services may receive only authorized push schedules, subscription and delivery metadata.
+- The supplied Ramadi 2021 workbook is the sole timetable authority. Preserve the input, validate extraction, key by month/day and handle leap day via explicit settings. Use Asia/Baghdad civil time. Preserve original Arabic Quran text. Verify Azkar texts, repetition counts, citations and reuse rights before shipping. Maintain source provenance.
+- Record each worship activity separately. Preserve actual timestamps, rak’ahs, historical corrections, target versions and distinct recorded, missed, paused, exempt and inapplicable states. Preserve Friday prayer as an alternative to Dhuhr. Keep optional deeds disabled by default.
+- Derive suggestions locally from eligible history. Prioritize obligatory consistency, suggest one change, require acceptance and apply only prospectively. Avoid religious scores, ranks, medical features, invented references and sample personal records.
+- Use deterministic scheduling, typed repositories, migrations, transaction boundaries and validated backups. Minimize server privileges and retention, manage secrets outside source, and use idempotent scheduling and retries.
+- Ship only functional controls. Verify each phase with format, lint, type checks, tests and production build as applicable. Distinguish automated iPhone viewport checks from physical iPhone checks.

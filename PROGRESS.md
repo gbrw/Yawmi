@@ -1,5 +1,11 @@
 # Project progress
 
+## Production follow-up · 2026-12-10
+
+- Published the PWA on Cloudflare Workers with static assets and deployed a separate Web Push Worker with D1 and minute Cron. Preserved the GitHub build path and scoped the production push origin to the deployed app.
+- Verified production device registration and revocation, the trusted-origin key endpoint, and rejection of a foreign origin. Resolved a transport failure and verified that Apple accepted test deliveries. The owner reported that notifications were working after the compact-payload and display-test update. Physical Safari coverage beyond that report remains unverified.
+- Confirmed that the user's reminder schedule is stored on the server alongside successful test delivery outcomes. The last push change passed 59 Vitest tests, six targeted Chromium checks, TypeScript, lint, formatting and production build.
+
 ## Phase 8 local release checks · v0.8.0
 
 - Isolated the per-second prayer countdown from timeline rendering. Display clocks pause in a hidden document and refresh immediately when visible. The Quran reader loads its own font CSS, with the reader and font still precached for offline use.

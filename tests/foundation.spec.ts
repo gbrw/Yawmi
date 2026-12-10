@@ -153,3 +153,31 @@ test("today groups six prayer times in three columns on iPhone", async ({
       ),
   ).toBe(3);
 });
+
+test("shared sheets keep time fields and save controls inside a short mobile viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/#settings");
+  await page.getByRole("button", { name: "الورد ومواعيد الجمعة" }).click();
+  const sheet = page.getByRole("dialog", { name: "إعدادات الأذكار والورد" });
+  const close = sheet.getByRole("button", { name: "إغلاق" });
+  const save = sheet.getByRole("button", {
+    name: "حفظ إعدادات الأذكار والورد",
+  });
+  await expect(save).toBeInViewport();
+  for (const input of await sheet.locator('input[type="time"]').all()) {
+    const { left, right } = await input.evaluate((element) =>
+      element.getBoundingClientRect().toJSON(),
+    );
+    expect(left).toBeGreaterThanOrEqual(16);
+    expect(right).toBeLessThanOrEqual(304);
+  }
+  await sheet.locator(".sheet-body").evaluate((body) => {
+    body.scrollTop = body.scrollHeight;
+  });
+  await expect(close).toBeInViewport();
+  await expect(save).toBeInViewport();
+  await close.click();
+  await expect(sheet).toBeHidden();
+});

@@ -33,18 +33,20 @@ export function Sheet({
           className={twMerge(clsx("sheet-content", className))}
           dir="rtl"
         >
-          <div className="sheet-header">
-            <Dialog.Title className="text-xl font-semibold">
-              {title}
-            </Dialog.Title>
-            <Dialog.Close className="icon-button" aria-label="إغلاق">
-              <X size={20} aria-hidden />
-            </Dialog.Close>
+          <div className="sheet-heading">
+            <div className="sheet-header">
+              <Dialog.Title className="text-xl font-semibold">
+                {title}
+              </Dialog.Title>
+              <Dialog.Close className="icon-button" aria-label="إغلاق">
+                <X size={20} aria-hidden />
+              </Dialog.Close>
+            </div>
+            <Dialog.Description className="text-muted">
+              {description}
+            </Dialog.Description>
           </div>
-          <Dialog.Description className="text-muted">
-            {description}
-          </Dialog.Description>
-          {children}
+          <div className="sheet-body">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

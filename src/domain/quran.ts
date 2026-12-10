@@ -27,6 +27,7 @@ export interface QuranDay {
   minutes: number;
   goal: ReadingGoal;
   completedAt: number | null;
+  checked?: boolean | undefined;
 }
 
 export interface QuranCycle {

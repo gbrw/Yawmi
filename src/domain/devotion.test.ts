@@ -240,3 +240,24 @@ describe("local histories and settings", () => {
     expect((await repo.fridayHistory(friday))[0]?.supplicationAt).toBeNull();
   });
 });
+
+it("lets the daily checkbox override reading completion without changing recorded verses", async () => {
+  await repo.saveReading(randomUUID(), [0, 5], 0, now);
+  await repo.checkDevotion(friday, "quran", false, now);
+  expect(await repo.readingDay(friday)).toMatchObject({
+    checked: false,
+    coverage: [[0, 5]],
+    completedAt: now,
+  });
+  await repo.checkDevotion(friday, "quran", true, now);
+  expect(await repo.readingDay(friday)).toMatchObject({
+    checked: true,
+    coverage: [[0, 5]],
+  });
+  await repo.saveReading(randomUUID(), [alKahf.start, alKahf.end], 0, now);
+  await repo.markFriday(friday, "kahfAt", false, now);
+  expect((await repo.fridayHistory(friday))[0]).toMatchObject({
+    kahfDone: false,
+    kahfFromReading: true,
+  });
+});

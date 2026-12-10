@@ -101,3 +101,30 @@ test("Friday program opens Al-Kahf, saves supplication, and applies reminder pre
     page.getByRole("listitem").filter({ hasText: "بداية وقت التذكير بالدعاء" }),
   ).toContainText("متوقّف");
 });
+
+test("Today checks and unchecks Azkar, Quran and Friday worship without opening a reader", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-04T12:00:00Z"));
+  await page.goto("/#today");
+  for (const title of [
+    "أذكار الصباح",
+    "أذكار المساء",
+    "أذكار النوم",
+    "ورد القرآن",
+    "قراءة سورة الكهف",
+    "الدعاء من العصر إلى المغرب",
+  ]) {
+    const checkbox = page.getByRole("checkbox", {
+      name: `إنجاز ${title}`,
+      exact: true,
+    });
+    await checkbox.click();
+    await expect(checkbox).toHaveAttribute("aria-checked", "true");
+    await page.reload();
+    await expect(checkbox).toHaveAttribute("aria-checked", "true");
+    await checkbox.click();
+    await expect(checkbox).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});

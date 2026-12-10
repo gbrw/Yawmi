@@ -8,7 +8,11 @@ import {
   isFriday,
   localInstant,
 } from "../domain/dates";
-import { devotionTimes, fridaySchedule } from "../domain/devotion-schedule";
+import {
+  devotionChecked,
+  devotionTimes,
+  fridaySchedule,
+} from "../domain/devotion-schedule";
 import type { PrayerItem, PrayerRecord } from "../domain/prayers";
 import { readingAmount, readingUnits } from "../domain/quran";
 import { activities, devotion } from "../domain/storage";
@@ -180,10 +184,10 @@ export function DayTimeline({
             title={azkarLabels[group]}
             href={`#worship/azkar/${group}`}
             at={times[group]}
-            done={
-              devotionData.azkar.find((item) => item.group === group)
-                ?.completedAt != null
-            }
+            done={devotionChecked(
+              devotionData.azkar.find((item) => item.group === group),
+            )}
+            onCheck={(next) => devotion.checkDevotion(day, group, next)}
             now={now}
             glyph={group === "morning" ? "sun" : "moon"}
           />
@@ -200,7 +204,8 @@ export function DayTimeline({
           href="#worship/quran"
           at={quran}
           now={now}
-          done={devotionData.reading.completedAt !== null}
+          done={devotionChecked(devotionData.reading)}
+          onCheck={(next) => devotion.checkDevotion(day, "quran", next)}
           glyph="book"
         />
       ),
@@ -221,12 +226,8 @@ export function DayTimeline({
             href="#worship/quran/kahf"
             at={kahf}
             now={now}
-            done={friday?.kahfAt != null || !!friday?.kahfFromReading}
-            onCheck={
-              friday?.kahfFromReading
-                ? undefined
-                : (next) => devotion.markFriday(day, "kahfAt", next)
-            }
+            done={friday?.kahfDone ?? false}
+            onCheck={(next) => devotion.markFriday(day, "kahfAt", next)}
             glyph="book"
           />
         ),
@@ -295,11 +296,7 @@ export function DayTimeline({
             <div className="progress-list timeline-progress">
               <Progress
                 title="الأذكار"
-                value={
-                  ready.devotionData.azkar.filter(
-                    (item) => item.completedAt !== null,
-                  ).length
-                }
+                value={ready.devotionData.azkar.filter(devotionChecked).length}
                 max={azkarGroups.length}
               />
               <Progress

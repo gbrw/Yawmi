@@ -316,7 +316,9 @@ export function ActivityRow({ item, now }: { item: Occurrence; now: number }) {
 
   const quick =
     item.displayDay === today &&
-    (state === "completed" || state === "unrecorded");
+    ["completed", "unrecorded", "partial", "missed", "postponed"].includes(
+      state,
+    );
   return (
     <li
       className={`prayer-row activity-row${quick ? " quick-check-row" : ""}`}

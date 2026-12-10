@@ -2,7 +2,11 @@ import type { ActivityVersion, Occurrence } from "./activities";
 import { azkar, azkarLabels, type AzkarDay } from "./azkar";
 import type { Evidence, Series } from "./consistency";
 import { addDays, baghdadDate, isFriday } from "./dates";
-import type { FridayRecord } from "./devotion-schedule";
+import {
+  devotionChecked,
+  fridayKahfChecked,
+  type FridayRecord,
+} from "./devotion-schedule";
 import {
   defaultPrayerTargets,
   prayerTimes,
@@ -77,7 +81,7 @@ export function projectHistory(input: History) {
 
   const experiencedAzkar = input.azkarRecords.filter(
     (record) =>
-      record.completedAt !== null ||
+      devotionChecked(record) ||
       Object.values(record.counts).some((value) => value > 0),
   );
   const prayerStart = windowStart(input.prayerRecords);
@@ -155,9 +159,11 @@ export function projectHistory(input: History) {
           {
             day,
             status: record
-              ? record.completedAt !== null
+              ? devotionChecked(record)
                 ? "completed"
-                : "partial"
+                : actual
+                  ? "partial"
+                  : "unrecorded"
               : "unrecorded",
             target: azkar[group].reduce((total, item) => total + item.count, 0),
             unit: "تكرار",
@@ -177,9 +183,11 @@ export function projectHistory(input: History) {
         {
           day,
           status: reading
-            ? reading.completedAt !== null
+            ? devotionChecked(reading)
               ? "completed"
-              : "partial"
+              : readingAmount(reading) > 0
+                ? "partial"
+                : "unrecorded"
             : "unrecorded",
           target: goal.target,
           unit: readingUnits[goal.unit],
@@ -198,9 +206,10 @@ export function projectHistory(input: History) {
           ),
         0,
       );
-      const kahf =
-        record?.kahfAt != null ||
-        rangeCovered(reading?.coverage ?? [], alKahf.start, alKahf.end);
+      const kahf = fridayKahfChecked(
+        record,
+        rangeCovered(reading?.coverage ?? [], alKahf.start, alKahf.end),
+      );
       append(
         { id: "friday:kahf", group: "friday", title: "قراءة سورة الكهف" },
         {

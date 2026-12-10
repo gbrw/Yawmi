@@ -119,6 +119,15 @@ function assertRelations(data: BackupData) {
   for (const record of data.quranDays) {
     const sessions = readings.get(record.day);
     if (
+      !sessions?.length &&
+      record.checked === true &&
+      !record.minutes &&
+      !record.coverage.length &&
+      record.completedAt === null
+    ) {
+      continue;
+    }
+    if (
       !sessions?.length ||
       record.minutes !== sessions.reduce((sum, item) => sum + item.minutes, 0)
     ) {

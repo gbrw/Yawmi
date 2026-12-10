@@ -2,6 +2,7 @@ import { azkar, emptyAzkar, type AzkarGroup } from "./azkar";
 import { addDays, baghdadDate, isCivilDay, isFriday } from "./dates";
 import {
   defaultDevotion,
+  fridayKahfChecked,
   latestFriday,
   type DevotionPreferences,
 } from "./devotion-schedule";
@@ -446,6 +447,13 @@ export class DevotionRepository {
               ? (daily.completedAt ?? now)
               : null;
           await this.db.quranDays.put(daily);
+        } else if (daily.checked === true) {
+          await this.db.quranDays.put({
+            ...daily,
+            coverage: [],
+            minutes: 0,
+            completedAt: null,
+          });
         } else await this.db.quranDays.delete(day);
         if (revisedCycle) await this.db.quranCycles.put(revisedCycle);
       },
@@ -482,6 +490,38 @@ export class DevotionRepository {
         await this.db.quranCursor.put({ id: "reader", position: 0 });
       },
     );
+  }
+
+  async checkDevotion(
+    day: string,
+    group: AzkarGroup | "quran",
+    checked: boolean,
+    now = Date.now(),
+  ) {
+    validDay(day, now);
+    if (group === "quran") {
+      await this.db.transaction(
+        "rw",
+        [this.db.quranDays, this.db.quranGoals],
+        async () => {
+          const row = await this.readingDay(day);
+          if (!checked && !row.minutes && !row.coverage.length) {
+            await this.db.quranDays.delete(day);
+          } else {
+            await this.db.quranDays.put({ ...row, checked });
+          }
+        },
+      );
+      return;
+    }
+    await this.db.transaction("rw", this.db.azkarDays, async () => {
+      const row = await this.azkarDay(day, group);
+      if (!checked && !Object.values(row.counts).some((count) => count > 0)) {
+        await this.db.azkarDays.delete([day, group]);
+      } else {
+        await this.db.azkarDays.put({ ...row, checked });
+      }
+    });
   }
 
   async overview(day: string) {
@@ -524,15 +564,17 @@ export class DevotionRepository {
         ]);
         return dates.map((date, i) => {
           const record = records[i];
+          const kahfFromReading = rangeCovered(
+            readings[i]?.coverage ?? [],
+            alKahf.start,
+            alKahf.end,
+          );
           return {
             day: date,
             kahfAt: record?.kahfAt ?? null,
             supplicationAt: record?.supplicationAt ?? null,
-            kahfFromReading: rangeCovered(
-              readings[i]?.coverage ?? [],
-              alKahf.start,
-              alKahf.end,
-            ),
+            kahfFromReading,
+            kahfDone: fridayKahfChecked(record, kahfFromReading),
           };
         });
       },
@@ -554,7 +596,12 @@ export class DevotionRepository {
         supplicationAt: null,
       };
       record[activity] = enabled ? (record[activity] ?? now) : null;
-      if (record.kahfAt === null && record.supplicationAt === null)
+      if (activity === "kahfAt") record.kahfChecked = enabled;
+      if (
+        record.kahfAt === null &&
+        record.supplicationAt === null &&
+        record.kahfChecked === undefined
+      )
         await this.db.fridayDevotion.delete(day);
       else await this.db.fridayDevotion.put(record);
     });

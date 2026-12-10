@@ -114,9 +114,7 @@ export function FridayProgram({
           <p className="text-muted">
             في آخر ٨ جمعات حتى اليوم، سُجّلت قراءة الكهف في{" "}
             {arabicNumber.format(
-              data.history.filter(
-                (entry) => entry.kahfAt !== null || entry.kahfFromReading,
-              ).length,
+              data.history.filter((entry) => entry.kahfDone).length,
             )}
             ، والدعاء في{" "}
             {arabicNumber.format(
@@ -129,9 +127,7 @@ export function FridayProgram({
             <div>
               <h3>قراءة سورة الكهف</h3>
               <p className="text-muted">
-                {state.kahfAt !== null || state.kahfFromReading
-                  ? "قراءة مسجّلة"
-                  : "لا توجد قراءة مسجّلة"}
+                {state.kahfDone ? "قراءة مسجّلة" : "لا توجد قراءة مسجّلة"}
               </p>
               <a className="text-link" href="#worship/quran/kahf">
                 <BookOpen size={17} aria-hidden /> افتح سورة الكهف
@@ -141,17 +137,15 @@ export function FridayProgram({
                   اكتملت قراءة السورة في سجل المصحف لهذا اليوم.
                 </p>
               )}
-              {!state.kahfFromReading && (
-                <button
-                  className="secondary-button"
-                  disabled={busy}
-                  onClick={() => void mark("kahfAt", state.kahfAt === null)}
-                >
-                  {state.kahfAt === null
-                    ? "سجّل أنني قرأت الكهف"
-                    : "إلغاء تسجيل قراءة الكهف"}
-                </button>
-              )}
+              <button
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => void mark("kahfAt", !state.kahfDone)}
+              >
+                {state.kahfDone
+                  ? "إلغاء تسجيل قراءة الكهف"
+                  : "سجّل أنني قرأت الكهف"}
+              </button>
             </div>
             <div>
               <h3>الدعاء من العصر إلى المغرب</h3>
@@ -218,11 +212,7 @@ export function FridayProgram({
                     <time dateTime={entry.day}>{dateText(entry.day)}</time>
                   </button>
                   <span>
-                    الكهف:{" "}
-                    {entry.kahfAt !== null || entry.kahfFromReading
-                      ? "مسجّلة"
-                      : "غير مسجّلة"}{" "}
-                    · الدعاء:{" "}
+                    الكهف: {entry.kahfDone ? "مسجّلة" : "غير مسجّلة"} · الدعاء:{" "}
                     {entry.supplicationAt !== null ? "مسجّل" : "غير مسجّل"}
                   </span>
                 </li>

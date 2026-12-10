@@ -256,7 +256,7 @@ export function PrayerRow({
   const today = baghdadDate(new Date(now)).key;
   const completed = record?.status === "completed";
   const canCheck =
-    (day === today && (completed || item.at === null || now >= item.at)) ||
+    day === today ||
     (item.slot === "witr" &&
       addDays(day, 1) === today &&
       item.until !== null &&

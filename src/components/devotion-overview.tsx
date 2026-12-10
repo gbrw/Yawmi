@@ -1,7 +1,7 @@
 import { BookOpen, ChevronLeft, MoonStar, Sunrise } from "lucide-react";
 import { azkar, azkarGroups, azkarLabels } from "../domain/azkar";
 import { arabicNumber, clockLabel, isFriday } from "../domain/dates";
-import { devotionTimes } from "../domain/devotion-schedule";
+import { devotionChecked, devotionTimes } from "../domain/devotion-schedule";
 import { readingAmount, readingUnits } from "../domain/quran";
 import { devotion } from "../domain/storage";
 import { useLiveValue } from "./devotion-data";
@@ -55,7 +55,7 @@ export function DevotionOverview({ day }: { day: string }) {
                 </small>
               </div>
               <small>
-                {state?.completedAt
+                {devotionChecked(state)
                   ? "اكتملت"
                   : done > 0
                     ? `${arabicNumber.format(done)} من ${arabicNumber.format(azkar[group].length)}`

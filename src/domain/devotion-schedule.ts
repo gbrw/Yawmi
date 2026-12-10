@@ -24,7 +24,22 @@ export const defaultDevotion: DevotionPreferences = {
 export interface FridayRecord {
   day: string;
   kahfAt: number | null;
+  kahfChecked?: boolean | undefined;
   supplicationAt: number | null;
+}
+
+export function devotionChecked(record?: {
+  checked?: boolean | undefined;
+  completedAt: number | null;
+}) {
+  return record?.checked ?? record?.completedAt != null;
+}
+
+export function fridayKahfChecked(
+  record: FridayRecord | undefined,
+  fromReading: boolean,
+) {
+  return record?.kahfChecked ?? (record?.kahfAt != null || fromReading);
 }
 
 export function latestFriday(day: string) {

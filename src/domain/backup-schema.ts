@@ -224,6 +224,7 @@ const schemas = {
         counts: v.record(name(100), integer(0, 100)),
         undo: v.pipe(v.array(name(100)), v.maxLength(20)),
         completedAt: timestamp,
+        checked: v.optional(v.boolean()),
         sourceVersion: v.literal(azkarSource.version),
       }),
       v.check((record) => {
@@ -266,6 +267,7 @@ const schemas = {
       minutes: integer(0, 1440),
       goal,
       completedAt: timestamp,
+      checked: v.optional(v.boolean()),
     }),
   ),
   quranGoals: rowset(
@@ -306,9 +308,17 @@ const schemas = {
   ),
   fridayDevotion: rowset(
     v.pipe(
-      v.strictObject({ day, kahfAt: timestamp, supplicationAt: timestamp }),
+      v.strictObject({
+        day,
+        kahfAt: timestamp,
+        supplicationAt: timestamp,
+        kahfChecked: v.optional(v.boolean()),
+      }),
       v.check(
-        (value) => value.kahfAt !== null || value.supplicationAt !== null,
+        (value) =>
+          value.kahfAt !== null ||
+          value.supplicationAt !== null ||
+          value.kahfChecked !== undefined,
       ),
     ),
   ),

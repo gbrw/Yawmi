@@ -30,6 +30,7 @@ export interface AzkarDay {
   counts: Record<string, number>;
   undo: string[];
   completedAt: number | null;
+  checked?: boolean | undefined;
   sourceVersion: number;
 }
 

@@ -10,7 +10,12 @@ import {
   parseClock,
   timeInput,
 } from "./dates";
-import { devotionTimes, fridaySchedule } from "./devotion-schedule";
+import {
+  devotionChecked,
+  devotionTimes,
+  fridayKahfChecked,
+  fridaySchedule,
+} from "./devotion-schedule";
 import type { YawmiDatabase } from "./preferences";
 import { prayerPlan } from "./prayers";
 import { defaultPrayerTargets } from "./prayer-times";
@@ -180,9 +185,7 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
         if (
           !azkarDays.some(
             (row) =>
-              row.day === day &&
-              row.group === group &&
-              row.completedAt !== null,
+              row.day === day && row.group === group && devotionChecked(row),
           )
         )
           ruled(
@@ -192,13 +195,14 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
           );
       }
       const reading = readings.find((row) => row.day === day);
-      if (reading?.completedAt == null)
+      if (!devotionChecked(reading))
         ruled("quran", localInstant(day, planner.quran), "#worship/quran");
       if (isFriday(day)) {
         const recorded = fridays.find((row) => row.day === day);
-        const kahf =
-          recorded?.kahfAt != null ||
-          rangeCovered(reading?.coverage ?? [], alKahf.start, alKahf.end);
+        const kahf = fridayKahfChecked(
+          recorded,
+          rangeCovered(reading?.coverage ?? [], alKahf.start, alKahf.end),
+        );
         fridaySchedule(day, prayer, devotion).reminders.forEach((item, i) => {
           if (
             item.enabled &&

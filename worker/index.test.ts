@@ -18,6 +18,12 @@ function fixture() {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL("./migrations/0002_push_outcomes.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   function prepare(sql: string) {
     const statement = db.prepare(sql);
     const run = (...args: SQLInputValue[]) => ({
@@ -195,8 +201,8 @@ describe("local Worker and real SQLite schedule", () => {
     await deliver(local.env, due, send);
     expect(send).toHaveBeenCalledTimes(1);
     expect(
-      local.db.prepare("SELECT state,attempts FROM jobs").get(),
-    ).toMatchObject({ state: "waiting", attempts: 1 });
+      local.db.prepare("SELECT state,attempts,outcome FROM jobs").get(),
+    ).toMatchObject({ state: "waiting", attempts: 1, outcome: "503" });
     await deliver(local.env, due + minuteMs, send);
     expect(send).toHaveBeenCalledTimes(2);
     expect(

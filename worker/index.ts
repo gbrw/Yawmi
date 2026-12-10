@@ -332,6 +332,19 @@ async function updateSchedule(
   return { revision };
 }
 
+class PushDeliveryError extends Error {
+  constructor(
+    readonly stage:
+      | "payload"
+      | "network"
+      | "timeout"
+      | "invalid-request"
+      | "connection-reset",
+  ) {
+    super("Push delivery failed");
+  }
+}
+
 export async function deliver(env: Env, now = Date.now(), send = sendPush) {
   const lease = crypto.randomUUID();
   const due = await env.DB.prepare(
@@ -353,6 +366,7 @@ export async function deliver(env: Env, now = Date.now(), send = sendPush) {
         .first<string>("subscription");
       if (!row) return;
       let outcome = 503;
+      let diagnostic: string;
       try {
         outcome = await send(
           env,
@@ -360,8 +374,10 @@ export async function deliver(env: Env, now = Date.now(), send = sendPush) {
           job,
           now,
         );
-      } catch {
-        /* transport failure is retryable */
+        diagnostic = String(outcome);
+      } catch (error) {
+        diagnostic =
+          error instanceof PushDeliveryError ? error.stage : "internal";
       }
       if (outcome === 404 || outcome === 410) {
         await env.DB.prepare(
@@ -379,9 +395,9 @@ export async function deliver(env: Env, now = Date.now(), send = sendPush) {
             : "dead";
       const next = now + Math.min(2 ** (job.attempts - 1), 10) * minuteMs;
       await env.DB.prepare(
-        "UPDATE jobs SET state=CASE WHEN state='canceled' AND ?<>'sent' THEN state ELSE ? END, next_at=?, lease=NULL WHERE device_id=? AND id=? AND lease=?",
+        "UPDATE jobs SET state=CASE WHEN state='canceled' AND ?<>'sent' THEN state ELSE ? END, next_at=?, outcome=?, lease=NULL WHERE device_id=? AND id=? AND lease=?",
       )
-        .bind(state, state, next, job.device_id, job.id, lease)
+        .bind(state, state, next, diagnostic, job.device_id, job.id, lease)
         .run();
     }),
   );
@@ -421,14 +437,39 @@ export async function sendPush(
       publicKey: env.VAPID_PUBLIC_KEY,
       privateKey: env.VAPID_PRIVATE_KEY,
     },
-  );
-  const response = await fetch(url, {
-    ...payload,
-    redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+  ).catch(() => {
+    throw new PushDeliveryError("payload");
   });
-  await response.body?.cancel();
-  return response.status;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const headers = new Headers(payload.headers);
+    // The runtime supplies Content-Length from the encrypted byte array.
+    headers.delete("content-length");
+    const response = await fetch(url, {
+      ...payload,
+      headers,
+      redirect: "manual",
+      signal: controller.signal,
+    });
+    await response.body?.cancel().catch(() => undefined);
+    return response.status;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    throw new PushDeliveryError(
+      controller.signal.aborted
+        ? "timeout"
+        : /invalid|header|content-length/i.test(message)
+          ? "invalid-request"
+          : /connection.*(?:reset|lost)|disconnected|stream reset/i.test(
+                message,
+              )
+            ? "connection-reset"
+            : "network",
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function api(request: Request, env: Env, now = Date.now()) {

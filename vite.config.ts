@@ -76,8 +76,8 @@ export default defineConfig(({ mode }) => {
           start_url: "/",
           scope: "/",
           display: "standalone",
-          background_color: "#f6f7f3",
-          theme_color: "#f6f7f3",
+          background_color: "#f5f5f7",
+          theme_color: "#f5f5f7",
           icons: [
             {
               src: "/icon-192.png",

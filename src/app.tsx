@@ -297,7 +297,7 @@ export function App() {
       root.dataset.textSize = preferences.textSize;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", dark ? "#151d19" : "#f6f7f3");
+        ?.setAttribute("content", dark ? "#101114" : "#f5f5f7");
     };
     apply();
     systemTheme.addEventListener("change", apply);

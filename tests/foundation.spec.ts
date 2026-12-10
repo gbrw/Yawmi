@@ -134,3 +134,22 @@ test("mobile navigation fits the screen with large text and keeps touch targets"
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
+
+test("today groups six prayer times in three columns on iPhone", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-10T05:00:00Z"));
+  await page.goto("/#today");
+  const timetable = page.getByRole("region", { name: "مواقيت الصلاة اليوم" });
+  await expect(timetable.locator("time")).toHaveCount(6);
+  await expect(timetable.locator('[aria-current="time"]')).toContainText(
+    "الظهر",
+  );
+  expect(
+    await timetable
+      .locator(".timetable-grid")
+      .evaluate(
+        (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      ),
+  ).toBe(3);
+});

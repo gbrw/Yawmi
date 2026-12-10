@@ -1,4 +1,4 @@
-import { CalendarDays, MoonStar, Sunrise } from "lucide-react";
+import { MoonStar, Sunrise } from "lucide-react";
 import { addDays, baghdadDate, clockLabel } from "../domain/dates";
 import {
   eventLabels,
@@ -67,15 +67,10 @@ export function Today() {
             <span>{hijri}</span>
           </div>
         </div>
-        <span className="date-icon" aria-hidden>
-          <CalendarDays size={24} />
-        </span>
       </section>
       <section className="hero" aria-labelledby="prayer-heading">
         <div className="hero-art" aria-hidden>
-          <div className="orbit orbit-outer" />
-          <div className="orbit orbit-inner" />
-          <MoonStar size={76} strokeWidth={1} />
+          <MoonStar size={116} strokeWidth={0.65} />
         </div>
         <div className="hero-content">
           <p className="hero-label">
@@ -101,22 +96,28 @@ export function Today() {
       </section>
       {times && (
         <section aria-label="مواقيت الصلاة اليوم" className="surface timetable">
-          {events.map((event) => (
-            <div key={event}>
-              <span>
-                {event === "dhuhr" && times.jumuah
-                  ? "الجمعة"
-                  : eventLabels[event]}
-              </span>
-              <time
-                dateTime={new Date(
-                  event === "dhuhr" ? times.midday : times[event],
-                ).toISOString()}
-              >
-                {clockLabel(event === "dhuhr" ? times.midday : times[event])}
-              </time>
-            </div>
-          ))}
+          <h2 className="timetable-title">مواقيت اليوم</h2>
+          <div className="timetable-grid">
+            {events.map((event) => {
+              const at = event === "dhuhr" ? times.midday : times[event];
+              return (
+                <div
+                  key={event}
+                  className="timetable-entry"
+                  aria-current={at === next?.at ? "time" : undefined}
+                >
+                  <span>
+                    {event === "dhuhr" && times.jumuah
+                      ? "الجمعة"
+                      : eventLabels[event]}
+                  </span>
+                  <time dateTime={new Date(at).toISOString()}>
+                    {clockLabel(at)}
+                  </time>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
       {showOvernight && (

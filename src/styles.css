@@ -4,27 +4,27 @@
   font-family: "IBM Plex Sans Arabic", Arial, sans-serif;
   color-scheme: light;
   --tab-height: 3.65rem;
-  --canvas: #f6f7f3;
+  --canvas: #f5f5f7;
   --surface: #fff;
-  --ink: #192b23;
-  --muted: #52655a;
-  --line: #dce5dc;
-  --accent: #176448;
-  --accent-soft: #e8f1e8;
-  --hero: #134b3b;
-  --hero-ink: #f4fcf0;
-  --hero-muted: #c8e6d5;
+  --ink: #1d1d1f;
+  --muted: #5f6069;
+  --line: #e4e4ea;
+  --accent: #0068ce;
+  --accent-soft: #e9f2ff;
+  --hero: #151921;
+  --hero-ink: #f7f9ff;
+  --hero-muted: #bbc9e0;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #151d19;
-  --surface: #1d2923;
-  --ink: #eaf5ed;
-  --muted: #b5cbbd;
-  --line: #3b4e42;
-  --accent: #ace3c2;
-  --accent-soft: #293f33;
-  --hero: #194c3c;
+  --canvas: #101114;
+  --surface: #1c1c20;
+  --ink: #f4f4f6;
+  --muted: #b6b7c1;
+  --line: #383940;
+  --accent: #8fc6ff;
+  --accent-soft: #1c3048;
+  --hero: #1a2331;
 }
 :root[data-text-size="large"] {
   font-size: 118.75%;
@@ -121,7 +121,6 @@ label {
   background: var(--muted);
   border-radius: 50%;
 }
-.date-icon,
 .empty-icon {
   display: grid;
   place-items: center;
@@ -138,7 +137,7 @@ label {
   isolation: isolate;
   background: var(--hero);
   color: var(--hero-ink);
-  border-radius: 1.35rem;
+  border-radius: 1.6rem;
   min-height: 12rem;
   display: flex;
   align-items: center;
@@ -176,22 +175,8 @@ label {
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  color: #b9e2c3;
-  opacity: 0.36;
-}
-.orbit {
-  position: absolute;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  aspect-ratio: 1;
-}
-.orbit-outer {
-  width: 98%;
+  color: #91b9fa;
   opacity: 0.45;
-}
-.orbit-inner {
-  width: 76%;
-  opacity: 0.62;
 }
 .home-grid,
 .settings-grid {
@@ -201,7 +186,7 @@ label {
 .surface {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 1.15rem;
+  border-radius: 1.35rem;
   min-width: 0;
 }
 .section-header {
@@ -480,9 +465,6 @@ legend {
     inset-inline-end: -5.25rem;
     opacity: 0.22;
   }
-  .date-icon {
-    display: none;
-  }
 }
 @media (max-width: 22rem) {
   .tab-link {
@@ -529,28 +511,46 @@ legend {
   color: var(--hero-muted);
 }
 .timetable {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-bottom: 1rem;
-  padding: 0.45rem 0;
+  margin-bottom: 1.25rem;
+  padding: 0.95rem;
 }
-.timetable div {
+.timetable-title {
+  font-weight: 700;
+  margin: 0 0.3rem 0.5rem;
+}
+.timetable-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.24rem;
+}
+.timetable-entry {
   display: grid;
   justify-items: center;
   align-content: center;
-  padding: 0.4rem 0.15rem;
-  min-height: 3.05rem;
-}
-.timetable div + div {
-  border-inline-start: 1px solid var(--line);
-}
-.timetable span {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-.timetable time {
-  font-weight: 600;
   text-align: center;
+  min-height: 3.1rem;
+  border-radius: 0.75rem;
+  padding: 0.28rem 0.2rem;
+}
+.timetable-entry span {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.timetable-entry time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.timetable-entry[aria-current="time"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.timetable-entry[aria-current="time"] span {
+  color: inherit;
+}
+@media (min-width: 42rem) {
+  .timetable-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 .prayer-home-grid {
   align-items: start;
@@ -681,21 +681,6 @@ button:disabled {
 }
 .overnight-link {
   margin-bottom: 0.55rem;
-}
-@media (max-width: 38rem) {
-  .timetable {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 0.2rem;
-  }
-  .timetable div:nth-child(4) {
-    border-inline-start: 0;
-  }
-  .timetable div:nth-child(n + 4) {
-    border-top: 1px solid var(--line);
-  }
-  .prayer-home-grid > section:nth-child(2) {
-    grid-row: 1;
-  }
 }
 
 .devotional-card {

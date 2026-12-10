@@ -34,6 +34,47 @@ const reason = {
   available: "",
 };
 
+const dailyPrayerKeys = [
+  "prayer:fajr",
+  "prayer:midday",
+  "prayer:jumuah",
+  "prayer:asr",
+  "prayer:maghrib",
+  "prayer:isha",
+];
+const dailyDevotionKeys = [
+  "azkar:morning",
+  "azkar:evening",
+  "azkar:bedtime",
+  "quran",
+];
+
+async function enableDailyReminders(keys: string[]) {
+  await database.transaction(
+    "rw",
+    database.notificationPreferences,
+    async () => {
+      const prefs = await getPushPreferences();
+      const rules = { ...prefs.rules };
+      for (const key of keys) {
+        const rule = rules[key] ?? defaultRule;
+        rules[key] = {
+          ...rule,
+          enabled: true,
+          atTime: rule.atTime || rule.before === null,
+        };
+      }
+      await savePushPreferences({ ...prefs, rules });
+    },
+  );
+  if (!navigator.onLine)
+    throw new PushError(
+      503,
+      "حُفظت الخيارات. افتح يومي عند توفر الإنترنت لمزامنتها.",
+    );
+  await syncPush((await pushPlan(database)).items);
+}
+
 function Rules() {
   const prefs = useLiveValue("push", getPushPreferences);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -179,6 +220,7 @@ function Rules() {
 
 export function NotificationSettings() {
   const device = useLiveValue("device", currentDevice);
+  const prefs = useLiveValue("push", getPushPreferences);
   const support = pushSupport();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
@@ -269,6 +311,44 @@ export function NotificationSettings() {
           )}
           {connected && (
             <>
+              {prefs && prefs !== "failed" && (
+                <>
+                  {dailyPrayerKeys.some(
+                    (key) => !prefs.rules[key]?.enabled,
+                  ) && (
+                    <button
+                      className="activity-link"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => enableDailyReminders(dailyPrayerKeys),
+                          "حُفظت تذكيرات الصلوات وأُرسل الجدول للمزامنة.",
+                        )
+                      }
+                    >
+                      تفعيل تذكيرات الصلوات الخمس
+                    </button>
+                  )}
+                  {dailyDevotionKeys.some(
+                    (key) => !prefs.rules[key]?.enabled,
+                  ) && (
+                    <button
+                      className="activity-link"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => enableDailyReminders(dailyDevotionKeys),
+                          "حُفظت تذكيرات الأذكار والورد وأُرسل الجدول للمزامنة.",
+                        )
+                      }
+                    >
+                      تفعيل تذكيرات الأذكار والورد
+                    </button>
+                  )}
+                </>
+              )}
               <button
                 className="activity-link"
                 type="button"

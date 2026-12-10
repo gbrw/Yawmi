@@ -146,3 +146,27 @@ test("checks and unchecks prayer and task directly from Today offline", async ({
   await expect(progress).toHaveAttribute("value", "0");
   await expect(dialog).toHaveCount(0);
 });
+
+test("Remaining hides completed rows and All brings them back for undo", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T12:00:00Z"));
+  await page.goto("/#today");
+  const all = page.getByRole("button", { name: "الكل", exact: true });
+  const remaining = page.getByRole("button", { name: "المتبقّي", exact: true });
+  const prayer = page.getByRole("checkbox", { name: "إنجاز فرض الفجر" });
+  const quran = page.getByRole("checkbox", { name: "إنجاز ورد القرآن" });
+  await remaining.click();
+  await expect(remaining).toHaveAttribute("aria-pressed", "true");
+  await prayer.click();
+  await expect(prayer).toHaveCount(0);
+  await expect(quran).toBeVisible();
+  await quran.click();
+  await expect(quran).toHaveCount(0);
+  await all.click();
+  await expect(prayer).toHaveAttribute("aria-checked", "true");
+  await expect(quran).toHaveAttribute("aria-checked", "true");
+  await prayer.click();
+  await remaining.click();
+  await expect(prayer).toHaveAttribute("aria-checked", "false");
+});

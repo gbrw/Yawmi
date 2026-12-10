@@ -1,5 +1,5 @@
 import { BookOpen, ChevronLeft, MoonStar, Sunrise } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { azkarGroups, azkarLabels } from "../domain/azkar";
 import type { Kind, Occurrence } from "../domain/activities";
 import {
@@ -149,25 +149,27 @@ export function DayTimeline({
   prayerItems: PrayerItem[];
   prayerRecords: PrayerRecord[];
 }) {
+  const [remainingOnly, setRemainingOnly] = useState(false);
   const data = useLiveValue(day, todayData);
   const ready = data && data !== "failed" ? data : undefined;
   const rows = ready?.plan.days[0]?.items ?? [];
   const planned = rows.filter(
     (row) => row.state !== "paused" && row.state !== "notApplicable",
   );
-  const list: { at: number | null; key: string; node: ReactNode }[] =
-    prayerItems.map((item) => ({
+  const list: {
+    at: number | null;
+    key: string;
+    remaining: boolean;
+    node: ReactNode;
+  }[] = prayerItems.map((item) => {
+    const record = prayerRecords.find((row) => row.slot === item.slot);
+    return {
       at: item.at,
       key: item.slot,
-      node: (
-        <PrayerRow
-          day={day}
-          item={item}
-          record={prayerRecords.find((record) => record.slot === item.slot)}
-          now={now}
-        />
-      ),
-    }));
+      remaining: record?.status !== "completed" && record?.status !== "exempt",
+      node: <PrayerRow day={day} item={item} record={record} now={now} />,
+    };
+  });
   if (ready) {
     const { devotionData, friday, plan } = ready;
     const times = devotionTimes(
@@ -176,17 +178,19 @@ export function DayTimeline({
       devotionData.preferences,
     );
     for (const group of azkarGroups) {
+      const done = devotionChecked(
+        devotionData.azkar.find((item) => item.group === group),
+      );
       list.push({
         at: times[group] ?? null,
         key: group,
+        remaining: !done,
         node: (
           <DevotionalRow
             title={azkarLabels[group]}
             href={`#worship/azkar/${group}`}
             at={times[group]}
-            done={devotionChecked(
-              devotionData.azkar.find((item) => item.group === group),
-            )}
+            done={done}
             onCheck={(next) => devotion.checkDevotion(day, group, next)}
             now={now}
             glyph={group === "morning" ? "sun" : "moon"}
@@ -195,16 +199,18 @@ export function DayTimeline({
       });
     }
     const quran = localInstant(day, plan.context.planner.quran);
+    const quranDone = devotionChecked(devotionData.reading);
     list.push({
       at: quran,
       key: "quran",
+      remaining: !quranDone,
       node: (
         <DevotionalRow
           title="ورد القرآن"
           href="#worship/quran"
           at={quran}
           now={now}
-          done={devotionChecked(devotionData.reading)}
+          done={quranDone}
           onCheck={(next) => devotion.checkDevotion(day, "quran", next)}
           glyph="book"
         />
@@ -220,6 +226,7 @@ export function DayTimeline({
       list.push({
         at: kahf,
         key: "kahf",
+        remaining: !friday?.kahfDone,
         node: (
           <DevotionalRow
             title="قراءة سورة الكهف"
@@ -235,6 +242,7 @@ export function DayTimeline({
       list.push({
         at: windows.asr ?? null,
         key: "dua-friday",
+        remaining: friday?.supplicationAt == null,
         node: (
           <DevotionalRow
             title="الدعاء من العصر إلى المغرب"
@@ -253,11 +261,13 @@ export function DayTimeline({
       list.push({
         at: item.at,
         key: item.id,
+        remaining: !["completed", "exempt", "moved"].includes(item.state),
         node: <ActivityRow item={item} now={now} />,
       }),
     );
   }
   list.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+  const visible = remainingOnly ? list.filter((item) => item.remaining) : list;
   return (
     <>
       {isFriday(day) && (
@@ -270,6 +280,28 @@ export function DayTimeline({
           <div className="section-header">
             <h2 id="timeline-heading">جدول اليوم</h2>
           </div>
+          <div
+            className="devotional-actions timeline-quick-actions"
+            role="group"
+            aria-label="عرض جدول اليوم"
+          >
+            <button
+              className="secondary-button"
+              type="button"
+              aria-pressed={!remainingOnly}
+              onClick={() => setRemainingOnly(false)}
+            >
+              الكل
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              aria-pressed={remainingOnly}
+              onClick={() => setRemainingOnly(true)}
+            >
+              المتبقّي
+            </button>
+          </div>
           <div className="devotional-actions timeline-quick-actions">
             <QuickActivity day={day} kind="task" />
             <QuickActivity day={day} kind="habit" />
@@ -279,11 +311,17 @@ export function DayTimeline({
               تعذّر فتح جدول الأنشطة.
             </p>
           )}
-          <ul className="prayer-list">
-            {list.map((item) => (
-              <Fragment key={item.key}>{item.node}</Fragment>
-            ))}
-          </ul>
+          {remainingOnly && ready && visible.length === 0 ? (
+            <p className="record-note" role="status">
+              ما بقى شيء في جدول اليوم.
+            </p>
+          ) : (
+            <ul className="prayer-list">
+              {visible.map((item) => (
+                <Fragment key={item.key}>{item.node}</Fragment>
+              ))}
+            </ul>
+          )}
         </section>
         <section aria-labelledby="activity-heading" className="surface">
           <div className="section-header">

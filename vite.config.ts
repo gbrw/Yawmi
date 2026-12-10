@@ -96,6 +96,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,css,html,png,woff,woff2,webmanifest,txt}"],
           navigateFallback: "/index.html",
+          clientsClaim: true,
           cleanupOutdatedCaches: true,
           importScripts: ["/push-events.js"],
         },

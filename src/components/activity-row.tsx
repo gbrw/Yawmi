@@ -18,6 +18,7 @@ import {
 } from "../domain/dates";
 import { activities } from "../domain/storage";
 import { Sheet } from "./sheet";
+import { QuickCheck } from "./quick-check";
 
 const recordStatuses = [
   "completed",
@@ -313,20 +314,49 @@ export function ActivityRow({ item, now }: { item: Occurrence; now: number }) {
             : statusNames.unrecorded
         : statusNames[state];
 
+  const quick =
+    item.displayDay === today &&
+    (state === "completed" || state === "unrecorded");
   return (
     <li
-      className="prayer-row activity-row"
+      className={`prayer-row activity-row${quick ? " quick-check-row" : ""}`}
       id={`activity-${item.displayDay}-${item.id}`}
       tabIndex={-1}
     >
-      <span
-        className={
-          state === "completed" ? "prayer-dot completed" : "activity-dot"
-        }
-        aria-hidden
-      >
-        {state === "completed" && <CircleCheck size={18} />}
-      </span>
+      {quick ? (
+        <QuickCheck
+          name={definition.name}
+          checked={state === "completed"}
+          onChange={(next) => {
+            const at = Date.now();
+            return activities.saveEntry(
+              definition.id,
+              item.day,
+              item.displayDay,
+              {
+                status: next ? "completed" : null,
+                actual: next ? definition.target : null,
+                performedAt: next ? at : null,
+                checked: next
+                  ? definition.checklist.map(({ id }) => id)
+                  : (record?.checked ?? []),
+                notes: record?.notes ?? "",
+              },
+              at,
+              record?.updatedAt ?? null,
+            );
+          }}
+        />
+      ) : (
+        <span
+          className={
+            state === "completed" ? "prayer-dot completed" : "activity-dot"
+          }
+          aria-hidden
+        >
+          {state === "completed" && <CircleCheck size={18} />}
+        </span>
+      )}
       <div>
         <div className="prayer-name">{definition.name}</div>
         <p className="prayer-meta">

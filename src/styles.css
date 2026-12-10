@@ -617,6 +617,37 @@ legend {
   min-height: 4.3rem;
   padding-block: 0.45rem;
 }
+.prayer-row.quick-check-row {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  column-gap: 0.35rem;
+}
+.quick-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.quick-check > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.quick-check[aria-checked="true"] > span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+.quick-check[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.quick-check-error {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
 .prayer-row + .prayer-row {
   border-top: 1px solid var(--line);
 }

@@ -20,6 +20,7 @@ import {
   type PrayerRecord,
 } from "../domain/prayers";
 import { Sheet } from "./sheet";
+import { QuickCheck } from "./quick-check";
 import { useClock, usePrayerDay } from "./use-prayer-day";
 
 const statusLabels: Record<PrayerEntry["status"], string> = {
@@ -252,16 +253,51 @@ export function PrayerRow({
 }) {
   const target = record?.target ?? item.target;
   const time = item.at === null ? "الوقت غير متاح" : clockLabel(item.at);
+  const today = baghdadDate(new Date(now)).key;
+  const completed = record?.status === "completed";
+  const canCheck =
+    (day === today && (completed || item.at === null || now >= item.at)) ||
+    (item.slot === "witr" &&
+      addDays(day, 1) === today &&
+      item.until !== null &&
+      now < item.until);
+  const quick =
+    canCheck &&
+    (!record || (completed && !record.notes && record.actual === target));
+
   return (
-    <li key={item.slot} className="prayer-row">
-      <span
-        className={
-          record?.status === "completed" ? "prayer-dot completed" : "prayer-dot"
-        }
-        aria-hidden
-      >
-        {record?.status === "completed" && <CircleCheck size={18} />}
-      </span>
+    <li
+      key={item.slot}
+      className={`prayer-row${quick ? " quick-check-row" : ""}`}
+    >
+      {quick ? (
+        <QuickCheck
+          name={item.name}
+          checked={completed}
+          onChange={(next) => {
+            const at = Date.now();
+            return prayers.save(
+              day,
+              item.slot,
+              {
+                status: next ? "completed" : "unrecorded",
+                actual: next ? target : null,
+                performedAt: next ? at : null,
+                notes: "",
+              },
+              at,
+              record?.updatedAt ?? null,
+            );
+          }}
+        />
+      ) : (
+        <span
+          className={completed ? "prayer-dot completed" : "prayer-dot"}
+          aria-hidden
+        >
+          {completed && <CircleCheck size={18} />}
+        </span>
+      )}
       <div>
         <div className="prayer-name">{item.name}</div>
         <p className="prayer-meta">

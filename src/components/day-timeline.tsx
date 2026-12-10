@@ -17,6 +17,7 @@ import { ActivityRow } from "./activity-row";
 import { useLiveValue } from "./devotion-data";
 import { GrowthToday } from "./recommendation-card";
 import { PrayerProgress, PrayerRow } from "./prayer-log";
+import { QuickCheck } from "./quick-check";
 
 const todayData = async (day: string) => {
   const [plan, devotionData, friday] = await Promise.all([
@@ -89,6 +90,7 @@ function DevotionalRow({
   done,
   now,
   glyph,
+  onCheck,
 }: {
   title: string;
   href: string;
@@ -97,12 +99,19 @@ function DevotionalRow({
   done: boolean;
   now: number;
   glyph: "book" | "moon" | "sun";
+  onCheck?: ((next: boolean) => Promise<void>) | undefined;
 }) {
   const Icon =
     glyph === "book" ? BookOpen : glyph === "moon" ? MoonStar : Sunrise;
   return (
-    <li className="prayer-row devotional-timeline-row">
-      <Icon size={19} aria-hidden />
+    <li
+      className={`prayer-row devotional-timeline-row${onCheck ? " quick-check-row" : ""}`}
+    >
+      {onCheck ? (
+        <QuickCheck name={title} checked={done} onChange={onCheck} />
+      ) : (
+        <Icon size={19} aria-hidden />
+      )}
       <a href={href} className="devotional-timeline-link">
         <span>
           <span className="prayer-name">{title}</span>
@@ -213,6 +222,11 @@ export function DayTimeline({
             at={kahf}
             now={now}
             done={friday?.kahfAt != null || !!friday?.kahfFromReading}
+            onCheck={
+              friday?.kahfFromReading
+                ? undefined
+                : (next) => devotion.markFriday(day, "kahfAt", next)
+            }
             glyph="book"
           />
         ),
@@ -228,6 +242,7 @@ export function DayTimeline({
             until={windows.maghrib}
             now={now}
             done={friday?.supplicationAt != null}
+            onCheck={(next) => devotion.markFriday(day, "supplicationAt", next)}
             glyph="sun"
           />
         ),

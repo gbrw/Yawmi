@@ -383,12 +383,19 @@ export class ActivityRepository {
     displayDay: string,
     input: ActivityEntry,
     now = Date.now(),
+    expectedUpdatedAt?: number | null,
   ) {
     if (displayDay > dateAt(now))
       throw new ActivityError("يمكن تسجيل اليوم أو يوم سابق.");
     await this.db.transaction("rw", this.planTables, async () => {
       const item = await this.findOccurrence(id, day, displayDay);
       const { definition: version, record } = item;
+      if (
+        expectedUpdatedAt !== undefined &&
+        expectedUpdatedAt !== (record?.updatedAt ?? null)
+      ) {
+        throw new ActivityError("تغيّر التسجيل. حاول مرة أخرى.");
+      }
       const performed =
         input.status === "completed" || input.status === "partial";
       const actual = input.actual ?? NaN;

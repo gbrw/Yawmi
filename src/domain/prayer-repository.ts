@@ -143,6 +143,7 @@ export class PrayerRepository {
     slot: PrayerSlot,
     entry: PrayerEntry,
     now = Date.now(),
+    expectedUpdatedAt?: number | null,
   ) {
     this.verifyRecordDay(day, now);
     await this.db.transaction("rw", this.tables, async () => {
@@ -160,11 +161,17 @@ export class PrayerRepository {
       ) {
         throw new PrayerInputError("تحقّق من الصلاة والحالة وطول الملاحظة.");
       }
+      const current = await this.db.prayerRecords.get([day, slot]);
+      if (
+        expectedUpdatedAt !== undefined &&
+        expectedUpdatedAt !== (current?.updatedAt ?? null)
+      ) {
+        throw new PrayerInputError("تغيّر التسجيل. حاول مرة أخرى.");
+      }
       if (entry.status === "unrecorded") {
         await this.db.prayerRecords.delete([day, slot]);
         return;
       }
-      const current = await this.db.prayerRecords.get([day, slot]);
       const target = current?.target ?? item.target;
       const performed =
         entry.status === "completed" || entry.status === "partial";

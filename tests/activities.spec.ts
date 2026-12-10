@@ -110,3 +110,39 @@ test("optional deeds start disabled and leave the daily agenda when paused", asy
     page.getByText("صيام الاثنين والخميس", { exact: true }),
   ).toHaveCount(0);
 });
+
+test("checks and unchecks prayer and task directly from Today offline", async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T12:00:00Z"));
+  await page.goto("/#today");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+
+  const prayer = page.getByRole("checkbox", { name: "إنجاز فرض الفجر" });
+  await prayer.click();
+  await expect(prayer).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(prayer).toHaveAttribute("aria-checked", "true");
+  await prayer.click();
+  await expect(prayer).toHaveAttribute("aria-checked", "false");
+
+  await page.getByRole("button", { name: "إضافة مهمة", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("اسم النشاط").fill("ترتيب المكتب");
+  await dialog.getByRole("button", { name: "حفظ النشاط", exact: true }).click();
+  const task = page.getByRole("checkbox", { name: "إنجاز ترتيب المكتب" });
+  await task.click();
+  await expect(task).toHaveAttribute("aria-checked", "true");
+  const progress = page.getByRole("progressbar", {
+    name: "المهام",
+    exact: true,
+  });
+  await expect(progress).toHaveAttribute("value", "1");
+  await task.click();
+  await expect(task).toHaveAttribute("aria-checked", "false");
+  await expect(progress).toHaveAttribute("value", "0");
+  await expect(dialog).toHaveCount(0);
+});

@@ -18,7 +18,10 @@ self.addEventListener("push", (event) => {
       )
         return;
       const tag = `yawmi-${data.id}`;
-      if ((await self.registration.getNotifications({ tag })).length) return;
+      const existing = await self.registration
+        .getNotifications?.({ tag })
+        .catch(() => []);
+      if (existing?.length) return;
       await self.registration.showNotification("يومي", {
         body: data.test
           ? "وصل إشعار الاختبار من يومي."

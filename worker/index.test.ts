@@ -235,6 +235,9 @@ describe("local Worker and real SQLite schedule", () => {
     expect(request.headers.get("content-encoding")).toBe("aes128gcm");
     expect(request.headers.get("authorization")).toMatch(/^vapid /);
     expect(request.headers.get("topic")).toBe(key.slice(0, 32));
-    expect(await request.text()).not.toContain(key);
+    expect(request.headers.get("urgency")).toBe("high");
+    const encrypted = await request.arrayBuffer();
+    expect(encrypted.byteLength).toBeLessThan(256);
+    expect(new TextDecoder().decode(encrypted)).not.toContain(key);
   });
 });

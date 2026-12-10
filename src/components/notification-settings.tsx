@@ -243,6 +243,30 @@ export function NotificationSettings() {
               {connected ? "إعادة ربط هذا الجهاز" : "تفعيل إشعارات هذا الجهاز"}
             </span>
           </button>
+          {permission === "granted" && (
+            <button
+              className="activity-link"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const registration =
+                    await navigator.serviceWorker.getRegistration();
+                  if (!registration?.active)
+                    throw new PushError(
+                      503,
+                      "أغلق يومي وافتحه مجددًا ثم أعد الاختبار.",
+                    );
+                  await registration.showNotification("يومي", {
+                    body: "هذا إشعار محلي لاختبار عرض التنبيهات على جهازك.",
+                    tag: "yawmi-local-test",
+                  });
+                }, "طُلب عرض إشعار محلي على هذا الجهاز.")
+              }
+            >
+              اختبار العرض على هذا الجهاز
+            </button>
+          )}
           {connected && (
             <>
               <button

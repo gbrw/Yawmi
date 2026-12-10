@@ -3,7 +3,7 @@ import type {
   ExecutionContext,
   ScheduledController,
 } from "@cloudflare/workers-types";
-import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { encryptNotification, vapidHeaders } from "@block65/webcrypto-web-push";
 import {
   dayMs,
   devicePattern,
@@ -422,33 +422,36 @@ export async function sendPush(
   now: number,
 ) {
   const url = endpoint(sub.endpoint);
-  const payload = await buildPushPayload(
-    {
-      data: JSON.stringify({ id: job.id, test: job.kind === "test" }),
-      options: {
-        ttl: Math.max(0, Math.floor((job.due + ttl - now) / 1000)),
-        topic: job.id.slice(0, 32),
-        urgency: "normal",
-      },
-    },
-    sub,
-    {
+  const [{ headers: authorization }, body] = await Promise.all([
+    vapidHeaders(sub, {
       subject: env.VAPID_SUBJECT,
       publicKey: env.VAPID_PUBLIC_KEY,
       privateKey: env.VAPID_PRIVATE_KEY,
-    },
-  ).catch(() => {
+    }),
+    encryptNotification(
+      sub,
+      new TextEncoder().encode(
+        JSON.stringify({ id: job.id, test: job.kind === "test" }),
+      ),
+      { pad: false },
+    ),
+  ]).catch(() => {
     throw new PushDeliveryError("payload");
   });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
-    const headers = new Headers(payload.headers);
-    // The runtime supplies Content-Length from the encrypted byte array.
-    headers.delete("content-length");
     const response = await fetch(url, {
-      ...payload,
-      headers,
+      method: "POST",
+      headers: {
+        ...authorization,
+        "content-encoding": "aes128gcm",
+        "content-type": "application/octet-stream",
+        ttl: String(Math.max(0, Math.floor((job.due + ttl - now) / 1000))),
+        topic: job.id.slice(0, 32),
+        urgency: job.kind === "test" ? "high" : "normal",
+      },
+      body,
       redirect: "manual",
       signal: controller.signal,
     });
@@ -544,7 +547,7 @@ export async function api(request: Request, env: Env, now = Date.now()) {
       const { id: jobId } = fields(input, ["id"]);
       if (typeof jobId !== "string" || !tokenPattern.test(jobId))
         throw new Problem(400);
-      await rate(env, "test:" + id, now, dayMs, 8);
+      await rate(env, "test:" + id, now, 60 * minuteMs, 8);
       await env.DB.prepare(
         `INSERT OR IGNORE INTO jobs(device_id,id,due,next_at,expires_at,kind)
         SELECT ?,?,?,?,?,'test' WHERE EXISTS(SELECT 1 FROM devices WHERE id=? AND token_hash=?)`,

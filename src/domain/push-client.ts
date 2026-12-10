@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { database } from "./storage";
+import { productionPush } from "./push-deployment";
 import {
   base64url,
   digest,
@@ -50,7 +51,11 @@ export class PushError extends Error {
   }
 }
 
-export const pushApi = import.meta.env.VITE_PUSH_API as string | undefined;
+export const pushApi =
+  (import.meta.env.VITE_PUSH_API as string | undefined) ??
+  (globalThis.location?.origin === productionPush.appOrigin
+    ? productionPush.apiOrigin
+    : undefined);
 const token = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 let chain = Promise.resolve<unknown>(undefined);
 function exclusive<T>(fn: () => Promise<T>): Promise<T> {

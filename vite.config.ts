@@ -4,9 +4,12 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { productionPush } from "./src/domain/push-deployment";
 
 export default defineConfig(({ mode }) => {
-  const address = loadEnv(mode, process.cwd(), "VITE_").VITE_PUSH_API;
+  const address =
+    loadEnv(mode, process.cwd(), "VITE_").VITE_PUSH_API ||
+    (mode === "production" ? productionPush.apiOrigin : undefined);
   const pushOrigin = address ? new URL(address) : undefined;
   if (
     pushOrigin &&

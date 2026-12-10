@@ -114,3 +114,23 @@ test("production preview enforces the Pages CSP and the skip link moves keyboard
   await expect(page.locator("main")).toBeFocused();
   await expect(page.getByRole("timer")).toHaveAccessibleName("الوقت المتبقي");
 });
+
+test("mobile navigation fits the screen with large text and keeps touch targets", async ({
+  page,
+}) => {
+  await page.goto("/#today");
+  await expect(page.locator("main")).toBeVisible();
+  await page.locator("html").evaluate((root) => {
+    root.setAttribute("data-text-size", "large");
+  });
+  const navigation = page.getByRole("navigation", { name: "التنقل الرئيسي" });
+  const links = await navigation.getByRole("link").all();
+  expect(links).toHaveLength(5);
+  for (const link of links) {
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

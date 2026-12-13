@@ -45,7 +45,7 @@ export function DevotionOverview({ day }: { day: string }) {
             <a
               className="devotion-link"
               key={group}
-              href={`#worship/azkar/source/${group}`}
+              href={`#worship/azkar/${group}`}
             >
               <Icon size={20} aria-hidden />
               <div>

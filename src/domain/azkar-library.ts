@@ -4,6 +4,19 @@ import type { YawmiDatabase } from "./preferences";
 
 export const azkarLibrary = library;
 export const personalCountLimit = 9999;
+const prayerSlots = ["fajr", "midday", "asr", "maghrib", "isha"];
+
+export function azkarLibraryGroup(key: string | undefined) {
+  if (!key) return undefined;
+  const [group, slot, extra] = key.split(":");
+  if (
+    extra !== undefined ||
+    (slot !== undefined &&
+      (group !== "after-prayer" || !prayerSlots.includes(slot)))
+  )
+    return undefined;
+  return library.find(({ id }) => id === group);
+}
 
 export interface AzkarTally {
   day: string;
@@ -13,7 +26,7 @@ export interface AzkarTally {
 }
 
 function azkarEntry(group: string, entry: number) {
-  return azkarLibrary.find(({ id }) => id === group)?.texts[entry];
+  return azkarLibraryGroup(group)?.texts[entry];
 }
 
 export function validAzkarEntry(group: string, entry: number) {
@@ -26,10 +39,11 @@ export async function countAzkarText(
   entry: number,
   step: 1 | -1,
   now = Date.now(),
+  day = baghdadDate(new Date(now)).key,
 ) {
   const item = azkarEntry(group, entry);
   if (!item) throw new Error("Invalid Azkar text");
-  const day = baghdadDate(new Date(now)).key;
+  if (day !== baghdadDate(new Date(now)).key) return;
   const key = [day, group, entry] as const;
   await db.transaction("rw", db.azkarTallies, async () => {
     const current = await db.azkarTallies.get([...key]);

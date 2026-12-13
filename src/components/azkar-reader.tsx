@@ -9,6 +9,8 @@ import {
   type AzkarDay,
   type Dhikr,
 } from "../domain/azkar";
+import { azkarLibraryGroup } from "../domain/azkar-library";
+import { AzkarTextCounters } from "./azkar-library";
 import { arabicNumber, baghdadDate, isCivilDay } from "../domain/dates";
 import {
   quranAttribution,
@@ -217,6 +219,15 @@ export function AzkarReader({
           />
         </label>
       </div>
+      {day === today && group === "morning" && (
+        <details className="devotional-details">
+          <summary>أذكار الاستيقاظ</summary>
+          <p className="text-muted">
+            التكرارات كما وردت في المصدر، قيد المراجعة.
+          </p>
+          <AzkarTextCounters group={azkarLibraryGroup("waking")!} day={day} />
+        </details>
+      )}
       {data === "failed" && <p role="alert">تعذّر فتح السجل المحلي.</p>}
       {!data && <p role="status">جارٍ فتح الأذكار…</p>}
       {item && current && data && data !== "failed" && (
@@ -321,9 +332,16 @@ export function AzkarReader({
           )}
         </div>
       )}
-      <a className="text-link" href={`#worship/azkar/source/${group}`}>
-        عرض كل أذكار المجموعة
-      </a>
+      {day === today && (
+        <details className="devotional-details">
+          <summary>كل أذكار المجموعة والعدّاد</summary>
+          <p className="text-muted">
+            التكرارات في هذا القسم كما وردت في المصدر، قيد المراجعة. يُحفظ العدّ
+            هنا مستقلًا عن العدّاد الموثّق أعلاه.
+          </p>
+          <AzkarTextCounters group={azkarLibraryGroup(group)!} day={day} />
+        </details>
+      )}
       <details className="devotional-details">
         <summary>
           الأذكار الموثّقة ({arabicNumber.format(items.length)}) وما بقي للمراجعة

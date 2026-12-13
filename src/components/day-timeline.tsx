@@ -15,7 +15,7 @@ import {
 } from "../domain/devotion-schedule";
 import type { PrayerItem, PrayerRecord } from "../domain/prayers";
 import { readingAmount, readingUnits } from "../domain/quran";
-import { activities, devotion } from "../domain/storage";
+import { activities, database, devotion } from "../domain/storage";
 import { QuickActivity, LibraryLink } from "./activity-planner";
 import { ActivityRow } from "./activity-row";
 import { useLiveValue } from "./devotion-data";
@@ -24,12 +24,18 @@ import { PrayerProgress, PrayerRow } from "./prayer-log";
 import { QuickCheck } from "./quick-check";
 
 const todayData = async (day: string) => {
-  const [plan, devotionData, friday] = await Promise.all([
+  const [plan, devotionData, friday, tallies, source] = await Promise.all([
     activities.plan(day),
     devotion.overview(day),
     isFriday(day) ? devotion.fridayHistory(day) : Promise.resolve([]),
+    database.azkarTallies
+      .where("[day+group]")
+      .between([day, "after-prayer:"], [day, "after-prayer;"], true, false)
+      .toArray(),
+    import("../domain/azkar-library"),
   ]);
-  return { plan, devotionData, friday: friday[0] };
+  const afterPrayer = source.azkarLibraryGroup("after-prayer")?.texts;
+  return { plan, devotionData, tallies, afterPrayer, friday: friday[0] };
 };
 const number = (value: number) => arabicNumber.format(value);
 
@@ -161,14 +167,43 @@ export function DayTimeline({
     key: string;
     remaining: boolean;
     node: ReactNode;
-  }[] = prayerItems.map((item) => {
+  }[] = prayerItems.flatMap((item) => {
     const record = prayerRecords.find((row) => row.slot === item.slot);
-    return {
-      at: item.at,
-      key: item.slot,
-      remaining: record?.status !== "completed" && record?.status !== "exempt",
-      node: <PrayerRow day={day} item={item} record={record} now={now} />,
-    };
+    const result = [
+      {
+        at: item.at,
+        key: item.slot as string,
+        remaining:
+          record?.status !== "completed" && record?.status !== "exempt",
+        node: <PrayerRow day={day} item={item} record={record} now={now} />,
+      },
+    ];
+    if (item.group === "obligatory" && record?.status !== "exempt") {
+      const key = `after-prayer:${item.slot}`;
+      const done =
+        ready?.afterPrayer?.every(({ target }, entry) =>
+          ready?.tallies.some(
+            (row) =>
+              row.group === key && row.entry === entry && row.count >= target,
+          ),
+        ) ?? false;
+      result.push({
+        at: item.at,
+        key,
+        remaining: !done,
+        node: (
+          <DevotionalRow
+            title={`أذكار بعد ${item.name}`}
+            href={`#worship/azkar/source/${key}`}
+            at={item.at ?? undefined}
+            done={done}
+            now={now}
+            glyph="book"
+          />
+        ),
+      });
+    }
+    return result;
   });
   if (ready) {
     const { devotionData, friday, plan } = ready;
@@ -188,7 +223,7 @@ export function DayTimeline({
         node: (
           <DevotionalRow
             title={azkarLabels[group]}
-            href={`#worship/azkar/source/${group}`}
+            href={`#worship/azkar/${group}`}
             at={times[group]}
             done={done}
             onCheck={(next) => devotion.checkDevotion(day, group, next)}

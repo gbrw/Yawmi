@@ -6,7 +6,6 @@ test("Azkar counter resumes, advances, and undoes a repetition across reloads", 
   await page.clock.setFixedTime(new Date("2026-12-04T08:00:00Z"));
   await page.goto("/");
   await page.getByRole("link", { name: /أذكار الصباح/ }).click();
-  await page.getByRole("link", { name: "فتح العدّاد الموثّق" }).click();
   await expect(
     page.getByRole("heading", { name: "سورة الإخلاص", exact: true }),
   ).toBeVisible();
@@ -134,10 +133,9 @@ test("reads all source Azkar groups offline without changing verified progress",
   page,
   context,
 }) => {
-  await page.goto("/#worship/azkar/evening");
+  await page.goto("/#worship/azkar/source/evening");
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
-  await page.getByRole("link", { name: "عرض كل أذكار المجموعة" }).click();
   await expect(
     page.getByRole("heading", { name: "مكتبة الأذكار" }),
   ).toBeVisible();
@@ -181,21 +179,45 @@ test("reads all source Azkar groups offline without changing verified progress",
   await expect(increaseThird).toBeDisabled();
 });
 
-test("Today and Worship open the complete group with a link to the counter", async ({
+test("Today and Worship open the verified reader with source counters on the same page", async ({
   page,
 }) => {
   await page.goto("/#today");
   await page.getByRole("link", { name: /أذكار المساء/ }).click();
-  const group = page.getByRole("combobox", { name: "مجموعة الأذكار" });
-  await expect(group).toHaveValue("evening");
-  await expect(page.locator(".azkar-library-list li")).toHaveCount(25);
-  await page.getByRole("link", { name: "فتح العدّاد الموثّق" }).click();
   await expect(page).toHaveURL(/#worship\/azkar\/evening$/);
+  await expect(page.getByRole("button", { name: /تسجيل تكرار/ })).toBeVisible();
+  await page.getByText("كل أذكار المجموعة والعدّاد", { exact: true }).click();
+  await expect(page.locator(".azkar-library-list:visible li")).toHaveCount(25);
   await page
     .getByRole("navigation")
     .getByRole("link", { name: "العبادات" })
     .click();
-  await page.getByRole("link", { name: /أذكار النوم/ }).click();
-  await expect(group).toHaveValue("bedtime");
-  await expect(page.locator(".azkar-library-list li")).toHaveCount(10);
+  await page.getByRole("link", { name: /أذكار الصباح/ }).click();
+  await expect(page).toHaveURL(/#worship\/azkar\/morning$/);
+  await page.getByText("أذكار الاستيقاظ", { exact: true }).click();
+  await expect(page.locator(".azkar-library-list:visible li")).toHaveCount(3);
+});
+
+test("post-prayer counters follow each obligatory prayer and are kept separately", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T12:00:00Z"));
+  await page.goto("/#today");
+  const fajr = page.getByRole("link", { name: /أذكار بعد فرض الفجر/ });
+  const row = fajr.locator("xpath=ancestor::li");
+  await expect(row.locator("xpath=preceding-sibling::li[1]")).toContainText(
+    "فرض الفجر",
+  );
+  await fajr.click();
+  await page
+    .getByRole("button", { name: "زيادة عدّ النص ١", exact: true })
+    .click();
+  const tally = page.getByLabel("عدّ النص ١", { exact: true });
+  await expect(tally).toHaveText("١ / ١");
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "اليوم", exact: true })
+    .click();
+  await page.getByRole("link", { name: /أذكار بعد فرض العصر/ }).click();
+  await expect(tally).toHaveText("٠ / ١");
 });

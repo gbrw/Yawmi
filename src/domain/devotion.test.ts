@@ -98,7 +98,7 @@ describe("local histories and settings", () => {
       coverage: [],
     });
     expect(await database.prayerRecords.get([friday, "fajr"])).toEqual(prayer);
-    expect(database.verno).toBe(7);
+    expect(database.verno).toBe(8);
   });
 
   it("keeps counters across repository connections, auto-advances, and reverses the last tap", async () => {

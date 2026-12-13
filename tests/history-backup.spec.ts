@@ -15,7 +15,7 @@ test("exports, previews, restores, and resets local data only after the matching
   const payload = JSON.parse(content);
   expect(payload).toMatchObject({
     version: 1,
-    databaseVersion: 7,
+    databaseVersion: 8,
     data: { preferences: [{ theme: "dark" }] },
   });
 

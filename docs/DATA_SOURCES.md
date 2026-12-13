@@ -37,7 +37,7 @@ All other numeric rows are flagged by flattened position under `review` and kept
 
 Version 2 adds 13 counter entries. Morning adds Muslim 2723b and Abu Dawud 5074 and 5067. Evening adds Muslim 2723b, al-Tirmidhi 3391, Abu Dawud 5074 and 5067, and Muslim 2709a. Bedtime adds al-Bukhari 6320 and 6311, Muslim 2712, and Abu Dawud 5045 and 5067. The morning wording of Muslim 2723b applies the morning substitution indicated in the narration. The evening wording of al-Tirmidhi 3391 follows that narration's version. Each new entry uses a one-reading counter. For Abu Dawud 5045 the linked grading qualifies the three-repetition phrase, so the counter does not adopt it. Older daily records retain their original list; a user can expand the current day's list while keeping recorded counts.
 
-The separate, offline Azkar library shows all 127 text entries across the eight upstream groups. It preserves the source strings and omits the structural sentinel, repetition counts, and merit descriptions. The library flags the source content as not fully reviewed and does not alter the verified counters or completion history. Regenerate it with `python scripts/extract-azkar-library.py /path/to/azkar.json`; the script verifies the pinned SHA-256.
+The separate, offline Azkar library shows all 127 text entries across the eight upstream groups. It preserves the source strings and omits the structural sentinel, repetition counts, and merit descriptions. The library offers a separate personal daily tally, with no prescribed repetition count. These tallies are stored locally and are independent of verified counter progress. Regenerate it with `python scripts/extract-azkar-library.py /path/to/azkar.json`; the script verifies the pinned SHA-256.
 
 ## Quran
 

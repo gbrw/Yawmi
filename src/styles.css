@@ -1425,3 +1425,16 @@ button:disabled {
 .azkar-library-list li::marker {
   color: var(--muted);
 }
+
+.azkar-library-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.azkar-library-counter output {
+  min-inline-size: 2rem;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

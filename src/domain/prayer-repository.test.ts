@@ -41,7 +41,7 @@ describe("prayer records", () => {
       textSize: "large",
     });
     expect((await repo.day(today)).records).toEqual([]);
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
   });
 
   it("records Friday as the single midday slot and guards recorded variant changes", async () => {

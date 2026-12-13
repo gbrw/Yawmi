@@ -64,7 +64,7 @@ describe("local weekly review and target decisions", () => {
     const empty = await repo.snapshot(now);
     expect(empty.series).toEqual([]);
     expect(empty.proposal).toBeNull();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     expect(await db.plannerSettings.get("planner")).toMatchObject({
       quran: 1230,
     });

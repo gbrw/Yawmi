@@ -151,6 +151,23 @@ test("reads all source Azkar groups offline without changing verified progress",
   await expect(entries.filter({ hasText: /^stop$/ })).toHaveCount(0);
   await group.selectOption("waking");
   await expect(entries).toHaveCount(3);
+  const increase = page.getByRole("button", {
+    name: "زيادة عدّ النص ١",
+    exact: true,
+  });
+  const decrease = page.getByRole("button", {
+    name: "إنقاص عدّ النص ١",
+    exact: true,
+  });
+  const tally = page.getByLabel("عدّ النص ١", { exact: true });
+  await increase.click();
+  await increase.click();
+  await expect(tally).toHaveText("٢");
+  await page.reload();
+  await group.selectOption("waking");
+  await expect(tally).toHaveText("٢");
+  await decrease.click();
+  await expect(tally).toHaveText("١");
 });
 
 test("Today and Worship open the complete group with a link to the counter", async ({

@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ActivityRepository } from "./activity-repository";
 import { azkar } from "./azkar";
+import { countAzkarText } from "./azkar-library";
 import { BackupRepository } from "./backup-repository";
 import { backupTables } from "./backup-schema";
 import { localInstant } from "./dates";
@@ -50,6 +51,7 @@ async function populate() {
     now,
   );
   await devotion.count(day, "morning", azkar.morning[0]!.id, now);
+  await countAzkarText(database, "waking", 0, 1, now);
   await devotion.saveWorshipSetup(
     await devotion.preferences(),
     { unit: "minutes", target: 5 },
@@ -95,7 +97,7 @@ describe("versioned local backups", () => {
     const content = JSON.parse(await repository.exportFile(now));
     const handle = file(content);
     expect(await repository.preview(handle)).toMatchObject({
-      databaseVersion: 7,
+      databaseVersion: 8,
       createdAt: now,
       inventory: {
         prayers: 1,

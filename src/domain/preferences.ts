@@ -1,3 +1,4 @@
+import type { AzkarTally } from "./azkar-library";
 import Dexie, { type EntityTable } from "dexie";
 
 import type {
@@ -65,7 +66,7 @@ interface QuranBookmark {
 
 import type { PushPreferences } from "./push-preferences";
 
-export const schemaVersion = 7;
+export const schemaVersion = 8;
 export const themes = ["system", "light", "dark"] as const;
 export const textSizes = ["standard", "large"] as const;
 export type Theme = (typeof themes)[number];
@@ -96,6 +97,7 @@ export class YawmiDatabase extends Dexie {
     [string, PrayerRecord["slot"]]
   >;
 
+  declare azkarTallies: Dexie.Table<AzkarTally, [string, string, number]>;
   declare azkarDays: Dexie.Table<AzkarDay, [string, AzkarGroup]>;
   declare devotionPreferences: EntityTable<DevotionPreferences, "id">;
   declare quranDays: EntityTable<QuranDay, "day">;
@@ -181,7 +183,10 @@ export class YawmiDatabase extends Dexie {
             session.cycleId = matches.length === 1 ? matches[0]!.id : null;
           });
       });
-    this.version(schemaVersion).stores({ notificationPreferences: "id" });
+    this.version(7).stores({ notificationPreferences: "id" });
+    this.version(schemaVersion).stores({
+      azkarTallies: "[day+group+entry], [day+group]",
+    });
   }
 }
 

@@ -144,7 +144,7 @@ describe("local planner history", () => {
     previous.close();
     expect((await repo.plan(today)).days[0]?.items).toEqual([]);
     expect(await db.quranDays.get(today)).toMatchObject({ minutes: 7 });
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
   });
 
   it("keeps earlier targets, actual timestamps and checklists while editing, pausing and archiving", async () => {

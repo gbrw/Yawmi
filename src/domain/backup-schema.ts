@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import { personalCountLimit, validAzkarEntry } from "./azkar-library";
 import { calendarAnchors, kinds, validDraft } from "./activities";
 import { azkarItems, azkarGroups, azkarSource } from "./azkar";
 import { milestoneDays } from "./consistency";
@@ -214,6 +215,20 @@ const schemas = {
         return record.actual === null && record.performedAt === null;
       }),
     ),
+  ),
+  azkarTallies: v.optional(
+    rowset(
+      v.pipe(
+        v.strictObject({
+          day,
+          group: name(30),
+          entry: integer(0, 126),
+          count: integer(1, personalCountLimit),
+        }),
+        v.check(({ group, entry }) => validAzkarEntry(group, entry)),
+      ),
+    ),
+    [],
   ),
   azkarDays: rowset(
     v.pipe(
@@ -452,7 +467,7 @@ export const backupTables = Object.keys(schemas) as (keyof typeof schemas)[];
 export const backupSchema = v.strictObject({
   format: v.literal(backupFormat),
   version: v.literal(formatVersion),
-  databaseVersion: v.picklist([6, databaseVersion]),
+  databaseVersion: v.picklist([6, 7, databaseVersion]),
   appVersion: text(40),
   createdAt: time,
   sources: v.strictObject({

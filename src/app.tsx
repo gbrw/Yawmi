@@ -43,6 +43,11 @@ const AzkarReader = lazy(() =>
     default: module.AzkarReader,
   })),
 );
+const AzkarLibrary = lazy(() =>
+  import("./components/azkar-library").then((module) => ({
+    default: module.AzkarLibrary,
+  })),
+);
 const QuranReader = lazy(() =>
   import("./components/quran-reader").then((module) => ({
     default: module.QuranReader,
@@ -218,6 +223,8 @@ function WorshipRoute({
   item: string | undefined;
   position: string | undefined;
 }) {
+  if (view === "azkar" && item === "source")
+    return <AzkarLibrary initialGroup={position} />;
   if (view === "azkar" && azkarGroups.includes(item as AzkarGroup))
     return <AzkarReader group={item as AzkarGroup} initialDay={position} />;
   if (view === "quran" && item === "history")

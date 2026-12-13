@@ -1405,3 +1405,23 @@ button:disabled {
     gap: 0.625rem;
   }
 }
+
+.azkar-library-heading {
+  margin-block: 1.25rem 0.5rem;
+  font-weight: 700;
+}
+.azkar-library-list {
+  margin: 0;
+  padding-inline-start: 1.45rem;
+  list-style: decimal;
+}
+.azkar-library-list li {
+  padding: 0.8rem 0.3rem;
+  line-height: 1.9;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.azkar-library-list li::marker {
+  color: var(--muted);
+}

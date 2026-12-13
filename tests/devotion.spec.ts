@@ -128,3 +128,26 @@ test("Today checks and unchecks Azkar, Quran and Friday worship without opening 
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
 });
+
+test("reads all source Azkar groups offline without changing verified progress", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/#worship/azkar/evening");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "عرض كل أذكار المجموعة" }).click();
+  await expect(
+    page.getByRole("heading", { name: "مكتبة الأذكار" }),
+  ).toBeVisible();
+  const group = page.getByRole("combobox", { name: "مجموعة الأذكار" });
+  await expect(group.locator("option")).toHaveCount(8);
+  await expect(group).toHaveValue("evening");
+  const entries = page.locator(".azkar-library-list li");
+  await expect(entries).toHaveCount(25);
+  await group.selectOption("morning");
+  await expect(entries).toHaveCount(25);
+  await expect(entries.filter({ hasText: /^stop$/ })).toHaveCount(0);
+  await group.selectOption("waking");
+  await expect(entries).toHaveCount(3);
+});

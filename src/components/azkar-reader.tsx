@@ -303,6 +303,9 @@ export function AzkarReader({
         </>
       )}
       {message && <p role="alert">{message}</p>}
+      <a className="text-link" href={`#worship/azkar/source/${group}`}>
+        عرض كل أذكار المجموعة
+      </a>
       <details className="devotional-details">
         <summary>
           الأذكار الموثّقة ({arabicNumber.format(azkar[group].length)}) وما بقي
@@ -311,7 +314,7 @@ export function AzkarReader({
         <p>
           هذه مجموعة منتقاة من الأذكار مع مراجعها. بقي{" "}
           {arabicNumber.format(azkarReview[group].length)} إدخالًا من المجموعة
-          الأصلية للمراجعة قبل إدراجه.
+          الأصلية للمراجعة قبل إدراجه في العدّاد.
         </p>
         <a
           className="text-link"

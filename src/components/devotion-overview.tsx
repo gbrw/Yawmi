@@ -88,6 +88,9 @@ export function DevotionOverview({ day }: { day: string }) {
           <ChevronLeft size={18} aria-hidden />
         </a>
       </div>
+      <a className="text-link" href="#worship/azkar/source">
+        عرض كل الأذكار
+      </a>
       {data === "failed" && <p role="alert">تعذّر فتح سجل الأذكار والقرآن.</p>}
     </section>
   );

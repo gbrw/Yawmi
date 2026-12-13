@@ -35,6 +35,8 @@ Two small transcriptions for the morning and evening Sayyid al-Istighfar were co
 
 All other numeric rows are flagged by flattened position under `review` and kept out of the counter until reviewed for full wording, context and repetitions. The morning sentinel is excluded as a structural element. The app displays the count of entries pending review. The bundle contains 18 counter items across the three groups, including the Quran-derived entries. Secondary hadith references are links for users to consult; the application does not fetch their text at runtime.
 
+The separate, offline Azkar library shows all 127 text entries across the eight upstream groups. It preserves the source strings and omits the structural sentinel, repetition counts, and merit descriptions. The library flags the source content as not fully reviewed and does not alter the verified counters or completion history. Regenerate it with `python scripts/extract-azkar-library.py /path/to/azkar.json`; the script verifies the pinned SHA-256.
+
 ## Quran
 
 Verbatim Tanzil Project Uthmani text, version 1.1, is distributed at `public/sources/quran-uthmani.txt` with its embedded copyright and Creative Commons Attribution 3.0 and verbatim distribution terms intact. The reader attributes Tanzil and links to https://tanzil.net/. The text is not normalized, stripped of diacritics, rewritten or edited. Verse numbers rendered by the UI are separate from the original text.

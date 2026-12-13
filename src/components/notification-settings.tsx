@@ -299,7 +299,7 @@ export function NotificationSettings() {
                       503,
                       "أغلق يومي وافتحه مجددًا ثم أعد الاختبار.",
                     );
-                  await registration.showNotification("يومي", {
+                  await registration.showNotification("اختبار العرض", {
                     body: "هذا إشعار محلي لاختبار عرض التنبيهات على جهازك.",
                     tag: "yawmi-local-test",
                   });

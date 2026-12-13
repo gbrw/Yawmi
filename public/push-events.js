@@ -58,16 +58,14 @@ self.addEventListener("push", (event) => {
       const title = data.test
         ? undefined
         : await reminderTitle(data.id).catch(() => undefined);
-      await self.registration.showNotification(title ?? "يومي", {
-        body: data.test
-          ? "وصل إشعار الاختبار من يومي."
-          : title
-            ? "تذكير من يومي."
-            : "حان وقت تذكير مجدول في يومي.",
-        icon: "/icon-192.png",
-        tag,
-        data: { id: data.id },
-      });
+      await self.registration.showNotification(
+        title ?? (data.test ? "اختبار الإشعارات" : "تذكير مجدول"),
+        {
+          icon: "/icon-192.png",
+          tag,
+          data: { id: data.id },
+        },
+      );
     })(),
   );
 });

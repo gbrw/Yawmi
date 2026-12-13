@@ -65,7 +65,9 @@ test("the installed service worker displays a synthetic push through the browser
     items.forEach((item) => item.close());
     return payload;
   });
-  expect(result).toEqual([{ title: "يومي", tag: "yawmi-" + "a".repeat(43) }]);
+  expect(result).toEqual([
+    { title: "اختبار الإشعارات", tag: "yawmi-" + "a".repeat(43) },
+  ]);
 });
 
 test("an unknown notification link returns to Today without changing saved data", async ({
@@ -128,9 +130,9 @@ test("scheduled push resolves the title on the device from an opaque ID", async 
     const notifications = await runtime.registration.getNotifications({
       tag: `yawmi-${id}`,
     });
-    const titles = notifications.map(({ title }) => title);
+    const messages = notifications.map(({ title, body }) => ({ title, body }));
     notifications.forEach((notification) => notification.close());
-    return titles;
+    return messages;
   });
-  expect(shown).toEqual(["فرض الفجر"]);
+  expect(shown).toEqual([{ title: "فرض الفجر", body: "" }]);
 });

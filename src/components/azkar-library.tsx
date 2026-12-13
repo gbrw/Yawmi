@@ -1,6 +1,6 @@
 import { useState } from "react";
 import library from "../data/azkar-library.json";
-import { azkarSource } from "../domain/azkar";
+import { azkarGroups, azkarSource, type AzkarGroup } from "../domain/azkar";
 import { arabicNumber } from "../domain/dates";
 
 export function AzkarLibrary({
@@ -22,6 +22,11 @@ export function AzkarLibrary({
         نصوص المصدر كاملة للقراءة. هذه النسخة لم تُراجع بالكامل، وقد يختلف نصها
         عن الأذكار الموثّقة في العدّاد.
       </p>
+      {azkarGroups.includes(group.id as AzkarGroup) && (
+        <a className="text-link" href={`#worship/azkar/${group.id}`}>
+          فتح العدّاد الموثّق
+        </a>
+      )}
       <label className="prayer-form">
         مجموعة الأذكار
         <select

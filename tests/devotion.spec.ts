@@ -6,6 +6,7 @@ test("Azkar counter resumes, advances, and undoes a repetition across reloads", 
   await page.clock.setFixedTime(new Date("2026-12-04T08:00:00Z"));
   await page.goto("/");
   await page.getByRole("link", { name: /أذكار الصباح/ }).click();
+  await page.getByRole("link", { name: "فتح العدّاد الموثّق" }).click();
   await expect(
     page.getByRole("heading", { name: "سورة الإخلاص", exact: true }),
   ).toBeVisible();
@@ -150,4 +151,23 @@ test("reads all source Azkar groups offline without changing verified progress",
   await expect(entries.filter({ hasText: /^stop$/ })).toHaveCount(0);
   await group.selectOption("waking");
   await expect(entries).toHaveCount(3);
+});
+
+test("Today and Worship open the complete group with a link to the counter", async ({
+  page,
+}) => {
+  await page.goto("/#today");
+  await page.getByRole("link", { name: /أذكار المساء/ }).click();
+  const group = page.getByRole("combobox", { name: "مجموعة الأذكار" });
+  await expect(group).toHaveValue("evening");
+  await expect(page.locator(".azkar-library-list li")).toHaveCount(25);
+  await page.getByRole("link", { name: "فتح العدّاد الموثّق" }).click();
+  await expect(page).toHaveURL(/#worship\/azkar\/evening$/);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "العبادات" })
+    .click();
+  await page.getByRole("link", { name: /أذكار النوم/ }).click();
+  await expect(group).toHaveValue("bedtime");
+  await expect(page.locator(".azkar-library-list li")).toHaveCount(10);
 });

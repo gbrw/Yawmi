@@ -188,7 +188,7 @@ export function DayTimeline({
         node: (
           <DevotionalRow
             title={azkarLabels[group]}
-            href={`#worship/azkar/${group}`}
+            href={`#worship/azkar/source/${group}`}
             at={times[group]}
             done={done}
             onCheck={(next) => devotion.checkDevotion(day, group, next)}

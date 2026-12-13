@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import {
   azkarLibrary as library,
   countAzkarText,
-  personalCountLimit,
 } from "../domain/azkar-library";
 import { database } from "../domain/storage";
 import { useLiveValue } from "./devotion-data";
@@ -53,8 +52,8 @@ export function AzkarLibrary({
     >
       <h2 id="azkar-library-title">مكتبة الأذكار</h2>
       <p className="text-muted">
-        نصوص المصدر كاملة، وبعضها بعده قيد المراجعة. العدّاد شخصي لليوم، من دون
-        عدد تكرار محدّد.
+        العدّاد يتوقّف عند عدد التكرارات المنشور في المصدر. هذه الأعداد قيد
+        المراجعة؛ للأعداد الموثّقة افتح العدّاد الموثّق حيث يتوفّر.
       </p>
       {azkarGroups.includes(group.id as AzkarGroup) && (
         <a className="text-link" href={`#worship/azkar/${group.id}`}>
@@ -84,28 +83,31 @@ export function AzkarLibrary({
         <p role="alert">تعذّر حفظ العدّ الشخصي أو فتحه.</p>
       )}
       <ol className="azkar-library-list">
-        {group.texts.map((text, index) => {
+        {group.texts.map(({ text, target }, index) => {
           const value = counts.get(index) ?? 0;
           const order = arabicNumber.format(index + 1);
+          const complete = value >= target;
           return (
             <li key={`${group.id}:${index}`}>
               <p>{text}</p>
-              <div className="azkar-library-counter">
+              <div className="azkar-library-counter" data-complete={complete}>
                 <button
                   className="icon-button"
                   type="button"
                   aria-label={`زيادة عدّ النص ${order}`}
-                  disabled={
-                    !tallies ||
-                    tallies === "failed" ||
-                    value >= personalCountLimit
-                  }
+                  disabled={!tallies || tallies === "failed" || complete}
                   onClick={() => void count(index, 1)}
                 >
-                  <Plus size={18} aria-hidden />
+                  {complete ? (
+                    <Check size={18} aria-hidden />
+                  ) : (
+                    <Plus size={18} aria-hidden />
+                  )}
                 </button>
                 <output aria-label={`عدّ النص ${order}`}>
-                  {arabicNumber.format(value)}
+                  <bdi>
+                    {arabicNumber.format(value)} / {arabicNumber.format(target)}
+                  </bdi>
                 </output>
                 <button
                   className="icon-button"

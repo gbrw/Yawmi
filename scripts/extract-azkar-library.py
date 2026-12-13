@@ -1,6 +1,7 @@
-"""Extract reading text from the pinned MIT-licensed Azkar source."""
+"""Extract reading text and source counts from the pinned MIT-licensed Azkar source."""
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,7 +23,13 @@ for (title, entries), group in zip(
             content = row["content"]
             if not isinstance(content, str) or not content.strip():
                 raise ValueError(f"Missing text in {title}")
-            texts.append(content)
+            count = row["count"]
+            if not isinstance(count, str) or not re.fullmatch(r"[0-9]+", count):
+                raise ValueError(f"Missing count in {title}")
+            target = int(count)
+            if not 1 <= target <= 100:
+                raise ValueError(f"Unexpected count in {title}: {target}")
+            texts.append({"text": content, "target": target})
     groups.append({"id": group, "title": title, "texts": texts})
 
 if sum(len(group["texts"]) for group in groups) != 127:

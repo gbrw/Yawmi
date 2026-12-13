@@ -160,14 +160,25 @@ test("reads all source Azkar groups offline without changing verified progress",
     exact: true,
   });
   const tally = page.getByLabel("عدّ النص ١", { exact: true });
+  await expect(tally).toHaveText("٠ / ١");
   await increase.click();
-  await increase.click();
-  await expect(tally).toHaveText("٢");
+  await expect(tally).toHaveText("١ / ١");
+  await expect(increase).toBeDisabled();
   await page.reload();
   await group.selectOption("waking");
-  await expect(tally).toHaveText("٢");
+  await expect(tally).toHaveText("١ / ١");
   await decrease.click();
-  await expect(tally).toHaveText("١");
+  await expect(tally).toHaveText("٠ / ١");
+  await group.selectOption("morning");
+  const increaseThird = page.getByRole("button", {
+    name: "زيادة عدّ النص ٣",
+    exact: true,
+  });
+  const third = page.getByLabel("عدّ النص ٣", { exact: true });
+  await expect(third).toHaveText("٠ / ٣");
+  for (let index = 0; index < 3; index += 1) await increaseThird.click();
+  await expect(third).toHaveText("٣ / ٣");
+  await expect(increaseThird).toBeDisabled();
 });
 
 test("Today and Worship open the complete group with a link to the counter", async ({

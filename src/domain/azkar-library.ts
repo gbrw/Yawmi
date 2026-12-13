@@ -12,9 +12,12 @@ export interface AzkarTally {
   count: number;
 }
 
+function azkarEntry(group: string, entry: number) {
+  return azkarLibrary.find(({ id }) => id === group)?.texts[entry];
+}
+
 export function validAzkarEntry(group: string, entry: number) {
-  const texts = azkarLibrary.find(({ id }) => id === group)?.texts;
-  return Number.isInteger(entry) && texts?.[entry] !== undefined;
+  return azkarEntry(group, entry) !== undefined;
 }
 
 export async function countAzkarText(
@@ -24,12 +27,15 @@ export async function countAzkarText(
   step: 1 | -1,
   now = Date.now(),
 ) {
-  if (!validAzkarEntry(group, entry)) throw new Error("Invalid Azkar text");
+  const item = azkarEntry(group, entry);
+  if (!item) throw new Error("Invalid Azkar text");
   const day = baghdadDate(new Date(now)).key;
   const key = [day, group, entry] as const;
   await db.transaction("rw", db.azkarTallies, async () => {
     const current = await db.azkarTallies.get([...key]);
-    const count = Math.min(personalCountLimit, (current?.count ?? 0) + step);
+    const previous = current?.count ?? 0;
+    if (step === 1 && previous >= item.target) return;
+    const count = previous + step;
     if (count > 0) await db.azkarTallies.put({ day, group, entry, count });
     else await db.azkarTallies.delete([...key]);
   });

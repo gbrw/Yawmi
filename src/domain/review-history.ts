@@ -1,5 +1,5 @@
 import type { ActivityVersion, Occurrence } from "./activities";
-import { azkar, azkarLabels, type AzkarDay } from "./azkar";
+import { azkarGroups, azkarItems, azkarLabels, type AzkarDay } from "./azkar";
 import type { Evidence, Series } from "./consistency";
 import { addDays, baghdadDate, isFriday } from "./dates";
 import {
@@ -146,11 +146,12 @@ export function projectHistory(input: History) {
       }
     }
     if (azkarStart && day >= azkarStart) {
-      for (const group of Object.keys(azkar) as AzkarDay["group"][]) {
+      for (const group of azkarGroups) {
         const record = azkarDays.get(day)?.find((item) => item.group === group);
+        const items = azkarItems(group, record?.sourceVersion);
         const actual =
           record &&
-          azkar[group].reduce(
+          items.reduce(
             (total, item) => total + (record.counts[item.id] ?? 0),
             0,
           );
@@ -165,7 +166,7 @@ export function projectHistory(input: History) {
                   ? "partial"
                   : "unrecorded"
               : "unrecorded",
-            target: azkar[group].reduce((total, item) => total + item.count, 0),
+            target: items.reduce((total, item) => total + item.count, 0),
             unit: "تكرار",
             ...(actual !== undefined ? { actual } : {}),
           },

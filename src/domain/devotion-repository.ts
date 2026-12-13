@@ -1,4 +1,4 @@
-import { azkar, emptyAzkar, type AzkarGroup } from "./azkar";
+import { azkarItems, azkarSource, emptyAzkar, type AzkarGroup } from "./azkar";
 import { addDays, baghdadDate, isCivilDay, isFriday } from "./dates";
 import {
   defaultDevotion,
@@ -76,6 +76,24 @@ export class DevotionRepository {
     );
   }
 
+  async upgradeAzkarToday(day: string, group: AzkarGroup, now = Date.now()) {
+    if (day !== baghdadDate(new Date(now)).key) return;
+    await this.db.transaction("rw", this.db.azkarDays, async () => {
+      const state = await this.azkarDay(day, group);
+      if (state.sourceVersion === azkarSource.version) return;
+      const items = azkarItems(group);
+      const active = items.findIndex(
+        (item) => (state.counts[item.id] ?? 0) < item.count,
+      );
+      await this.db.azkarDays.put({
+        ...state,
+        sourceVersion: azkarSource.version,
+        active: active < 0 ? items.length - 1 : active,
+        completedAt: active < 0 ? state.completedAt : null,
+      });
+    });
+  }
+
   async count(
     day: string,
     group: AzkarGroup,
@@ -85,7 +103,7 @@ export class DevotionRepository {
     validDay(day, now);
     return this.db.transaction("rw", this.db.azkarDays, async () => {
       const state = await this.azkarDay(day, group);
-      const items = azkar[group];
+      const items = azkarItems(group, state.sourceVersion);
       const item = items[state.active];
       if (!item || item.id !== itemId || state.completedAt !== null)
         return false;
@@ -117,15 +135,15 @@ export class DevotionRepository {
     now = Date.now(),
   ) {
     validDay(day, now);
-    const items = azkar[group];
-    if (
-      Object.keys(counts).length !== items.length ||
-      items.some((item) => !integer(counts[item.id] ?? -1, 0, item.count))
-    ) {
-      throw new Error("Invalid Azkar counts");
-    }
     await this.db.transaction("rw", this.db.azkarDays, async () => {
       const state = await this.azkarDay(day, group);
+      const items = azkarItems(group, state.sourceVersion);
+      if (
+        Object.keys(counts).length !== items.length ||
+        items.some((item) => !integer(counts[item.id] ?? -1, 0, item.count))
+      ) {
+        throw new Error("Invalid Azkar counts");
+      }
       if (
         items.some(
           (item) => (state.counts[item.id] ?? 0) !== (expected[item.id] ?? 0),
@@ -157,7 +175,10 @@ export class DevotionRepository {
       const state = await this.azkarDay(day, group);
       state.active = Math.max(
         0,
-        Math.min(azkar[group].length - 1, state.active + step),
+        Math.min(
+          azkarItems(group, state.sourceVersion).length - 1,
+          state.active + step,
+        ),
       );
       await this.db.azkarDays.put(state);
     });
@@ -169,7 +190,9 @@ export class DevotionRepository {
       const state = await this.azkarDay(day, group);
       const id = state.undo.pop();
       if (!id) return;
-      const index = azkar[group].findIndex((item) => item.id === id);
+      const index = azkarItems(group, state.sourceVersion).findIndex(
+        (item) => item.id === id,
+      );
       if (index < 0 || !state.counts[id]) return;
       state.counts[id]--;
       state.active = index;

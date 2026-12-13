@@ -57,8 +57,10 @@ describe("offline worship sources", () => {
     expect(pages).toHaveLength(604);
   });
   it("keeps cited counters separate from unreviewed source entries", () => {
+    expect(azkarReview.bedtime).toHaveLength(0);
+    expect(azkarReview.morning.length).toBeGreaterThan(0);
+    expect(azkarReview.evening.length).toBeGreaterThan(0);
     for (const group of azkarGroups) {
-      expect(azkarReview[group].length).toBeGreaterThan(0);
       expect(new Set(azkar[group].map((item) => item.id)).size).toBe(
         azkar[group].length,
       );
@@ -259,5 +261,33 @@ it("lets the daily checkbox override reading completion without changing recorde
   expect((await repo.fridayHistory(friday))[0]).toMatchObject({
     kahfDone: false,
     kahfFromReading: true,
+  });
+});
+
+it("preserves old counter completions and can expand today's counter without losing counts", async () => {
+  const previous = azkar.bedtime.slice(0, 7);
+  const counts = Object.fromEntries(
+    previous.map(({ id, count }) => [id, count]),
+  );
+  await database.azkarDays.put({
+    day: friday,
+    group: "bedtime",
+    counts,
+    active: 6,
+    undo: [],
+    sourceVersion: 1,
+    completedAt: now,
+  });
+  expect(await repo.azkarDay(friday, "bedtime")).toMatchObject({
+    sourceVersion: 1,
+    completedAt: now,
+    counts,
+  });
+  await repo.upgradeAzkarToday(friday, "bedtime", now);
+  expect(await repo.azkarDay(friday, "bedtime")).toMatchObject({
+    sourceVersion: 2,
+    completedAt: null,
+    active: 7,
+    counts,
   });
 });

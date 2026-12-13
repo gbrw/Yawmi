@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Undo2 } from "lucide-react";
 import {
-  azkar,
+  azkarItems,
   azkarLabels,
   azkarReview,
   azkarSource,
@@ -82,7 +82,7 @@ function AzkarCorrection({
   const [original] = useState(state.counts);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const items = azkar[state.group];
+  const items = azkarItems(state.group, state.sourceVersion);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -179,8 +179,8 @@ export function AzkarReader({
   const day = chosenDay || today;
   const data = useLiveValue(`${day}/${group}`, loadGroup);
   const [message, setMessage] = useState("");
-  const items = azkar[group];
   const current = data && data !== "failed" ? data.progress : undefined;
+  const items = azkarItems(group, current?.sourceVersion);
   const item = current ? items[current.active] : undefined;
   const done = current
     ? items.filter((entry) => (current.counts[entry.id] ?? 0) === entry.count)
@@ -303,19 +303,37 @@ export function AzkarReader({
         </>
       )}
       {message && <p role="alert">{message}</p>}
+      {current && current.sourceVersion < azkarSource.version && (
+        <div className="devotional-details">
+          <p className="text-muted">
+            هذا التسجيل بدأ قبل توسيع مجموعة الأذكار.
+          </p>
+          {day === today && (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() =>
+                void action(() => devotion.upgradeAzkarToday(day, group))
+              }
+            >
+              إضافة الأذكار الجديدة إلى عدّاد اليوم
+            </button>
+          )}
+        </div>
+      )}
       <a className="text-link" href={`#worship/azkar/source/${group}`}>
         عرض كل أذكار المجموعة
       </a>
       <details className="devotional-details">
         <summary>
-          الأذكار الموثّقة ({arabicNumber.format(azkar[group].length)}) وما بقي
-          للمراجعة
+          الأذكار الموثّقة ({arabicNumber.format(items.length)}) وما بقي للمراجعة
         </summary>
-        <p>
-          هذه مجموعة منتقاة من الأذكار مع مراجعها. بقي{" "}
-          {arabicNumber.format(azkarReview[group].length)} إدخالًا من المجموعة
-          الأصلية للمراجعة قبل إدراجه في العدّاد.
-        </p>
+        {azkarReview[group].length > 0 && (
+          <p>
+            بقي {arabicNumber.format(azkarReview[group].length)} إدخالًا من
+            المجموعة الأصلية للمراجعة قبل إدراجه في العدّاد.
+          </p>
+        )}
         <a
           className="text-link"
           href={azkarSource.repository}

@@ -1,5 +1,5 @@
 import { BookOpen, ChevronLeft, MoonStar, Sunrise } from "lucide-react";
-import { azkar, azkarGroups, azkarLabels } from "../domain/azkar";
+import { azkarItems, azkarGroups, azkarLabels } from "../domain/azkar";
 import { arabicNumber, clockLabel, isFriday } from "../domain/dates";
 import { devotionChecked, devotionTimes } from "../domain/devotion-schedule";
 import { readingAmount, readingUnits } from "../domain/quran";
@@ -27,8 +27,9 @@ export function DevotionOverview({ day }: { day: string }) {
             data && data !== "failed"
               ? data.azkar.find((entry) => entry.group === group)
               : undefined;
+          const items = azkarItems(group, state?.sourceVersion);
           const done = state
-            ? azkar[group].filter(
+            ? items.filter(
                 (item) => (state.counts[item.id] ?? 0) === item.count,
               ).length
             : 0;
@@ -58,7 +59,7 @@ export function DevotionOverview({ day }: { day: string }) {
                 {devotionChecked(state)
                   ? "اكتملت"
                   : done > 0
-                    ? `${arabicNumber.format(done)} من ${arabicNumber.format(azkar[group].length)}`
+                    ? `${arabicNumber.format(done)} من ${arabicNumber.format(items.length)}`
                     : "غير مسجّلة"}
               </small>
               <ChevronLeft size={18} aria-hidden />

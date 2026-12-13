@@ -22,6 +22,13 @@ export interface Dhikr {
 export const azkar: Record<AzkarGroup, Dhikr[]> = data.groups;
 export const azkarSource = data.source;
 export const azkarReview = data.review;
+const versionOneLengths = { morning: 7, evening: 4, bedtime: 7 };
+
+export function azkarItems(group: AzkarGroup, version = azkarSource.version) {
+  return version === 1
+    ? azkar[group].slice(0, versionOneLengths[group])
+    : azkar[group];
+}
 
 export interface AzkarDay {
   day: string;

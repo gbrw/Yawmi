@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { calendarAnchors, kinds, validDraft } from "./activities";
-import { azkar, azkarGroups, azkarSource } from "./azkar";
+import { azkarItems, azkarGroups, azkarSource } from "./azkar";
 import { milestoneDays } from "./consistency";
 import { isCivilDay } from "./dates";
 import { schemaVersion, textSizes, themes } from "./preferences";
@@ -225,10 +225,10 @@ const schemas = {
         undo: v.pipe(v.array(name(100)), v.maxLength(20)),
         completedAt: timestamp,
         checked: v.optional(v.boolean()),
-        sourceVersion: v.literal(azkarSource.version),
+        sourceVersion: v.picklist([1, azkarSource.version]),
       }),
       v.check((record) => {
-        const items = azkar[record.group];
+        const items = azkarItems(record.group, record.sourceVersion);
         return (
           record.active < items.length &&
           Object.entries(record.counts).every(([id, value]) =>
@@ -457,7 +457,7 @@ export const backupSchema = v.strictObject({
   createdAt: time,
   sources: v.strictObject({
     prayer: v.literal(dataRevisions.prayer),
-    azkar: v.literal(dataRevisions.azkar),
+    azkar: v.picklist([1, dataRevisions.azkar]),
     quran: v.literal(dataRevisions.quran),
   }),
   data: v.strictObject(schemas),

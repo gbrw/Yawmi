@@ -75,3 +75,62 @@ test("an unknown notification link returns to Today without changing saved data"
   await expect(page).toHaveURL(/#today$/);
   await expect(page.locator("main")).toBeFocused();
 });
+
+test("scheduled push resolves the title on the device from an opaque ID", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["notifications"]);
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const worker = context.serviceWorkers()[0]!;
+  const shown = await worker.evaluate(async () => {
+    const runtime = globalThis as unknown as EventTarget & {
+      registration: ServiceWorkerRegistration;
+    };
+    const id = "b".repeat(43);
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open("yawmi-push-private");
+      open.onupgradeneeded = () => {
+        open.result.createObjectStore("routes", { keyPath: "id" });
+      };
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction("routes", "readwrite");
+        tx.objectStore("routes").put({
+          id,
+          title: "فرض الفجر",
+          expires: Date.now() + 60_000,
+        });
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+    const event = new Event("push");
+    let delivery: Promise<unknown> | undefined;
+    Object.defineProperties(event, {
+      waitUntil: {
+        value: (promise: Promise<unknown>) => {
+          delivery = promise;
+        },
+      },
+      data: { value: { json: () => ({ id, test: false }) } },
+    });
+    runtime.dispatchEvent(event);
+    await delivery;
+    const notifications = await runtime.registration.getNotifications({
+      tag: `yawmi-${id}`,
+    });
+    const titles = notifications.map(({ title }) => title);
+    notifications.forEach((notification) => notification.close());
+    return titles;
+  });
+  expect(shown).toEqual(["فرض الفجر"]);
+});

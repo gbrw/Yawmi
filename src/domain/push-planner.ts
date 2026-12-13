@@ -22,6 +22,8 @@ import { defaultPrayerTargets } from "./prayer-times";
 import {
   defaultPush,
   defaultRule,
+  devotionChannels,
+  prayerChannels,
   type PushPreferences,
 } from "./push-preferences";
 import {
@@ -37,10 +39,12 @@ export interface LocalReminder {
   key: string;
   due: number;
   route: string;
+  title?: string | undefined;
   prayer: boolean;
 }
 export interface PlannedReminder extends PushJob {
   route: string;
+  title?: string | undefined;
 }
 
 export function quietAllows(
@@ -90,11 +94,12 @@ export function selectReminders(
 export async function compileReminders(items: LocalReminder[], salt: string) {
   return Promise.all(
     items.map(
-      async ({ key, due, route }) =>
+      async ({ key, due, route, title }) =>
         ({
           id: await digest(`${salt}:${key}:${due}`),
           due,
           route,
+          title,
         }) satisfies PlannedReminder,
     ),
   );
@@ -132,6 +137,18 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
   ]);
   const prefs = preferences ?? defaultPush;
   const reminders: LocalReminder[] = [];
+  const titles = new Map(
+    [...prayerChannels, ...devotionChannels].map(({ key, label }) => [
+      key,
+      label,
+    ]),
+  );
+  const fridayTitles = [
+    "قراءة سورة الكهف",
+    "دعاء الجمعة عند العصر",
+    "تذكير دعاء الجمعة قبل المغرب",
+    "تذكير أخير بدعاء الجمعة",
+  ];
   for (const plan of plans) {
     const { prayer, devotion, planner, friday } = plan.context;
     for (const { day, items } of plan.days) {
@@ -140,6 +157,7 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
         at: number,
         route: string,
         religious: boolean,
+        title = titles.get(key),
       ) => {
         const due = Math.ceil(at / minuteMs) * minuteMs;
         if (due >= now - minuteMs && due < localInstant(last, 0))
@@ -148,6 +166,7 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
             route,
             due,
             prayer: religious,
+            title,
           });
       };
       const ruled = (
@@ -214,6 +233,7 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
               item.at,
               i === 0 ? "#worship/quran/kahf" : `#worship/friday/${day}`,
               false,
+              fridayTitles[i],
             );
         });
       }
@@ -230,9 +250,9 @@ export async function pushPlan(db: YawmiDatabase, now = Date.now()) {
           item.definition.kind === "deed"
             ? `#worship/deeds/${day}/${item.id}`
             : `#tasks/${day}/${item.id}`;
-        add(item.id, item.reminderAt, route, false);
+        add(item.id, item.reminderAt, route, false, item.definition.name);
         if (item.definition.reminder.atTime && item.at !== null)
-          add(item.id, item.at, route, false);
+          add(item.id, item.at, route, false, item.definition.name);
       }
     }
   }

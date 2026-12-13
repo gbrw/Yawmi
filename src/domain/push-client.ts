@@ -31,6 +31,7 @@ interface Device {
 interface Route {
   id: string;
   route: string;
+  title?: string | undefined;
   expires: number;
 }
 class PrivatePushDatabase extends Dexie {
@@ -346,6 +347,17 @@ export async function syncPush(items: LocalReminder[]) {
       items.filter((item) => item.due >= now - 60_000),
       device.routeSalt,
     );
+    await local.transaction("rw", local.routes, async () => {
+      await local.routes.where("expires").below(now).delete();
+      await local.routes.bulkPut(
+        planned.map(({ id, route, title, due }) => ({
+          id,
+          route,
+          title,
+          expires: due + 2 * dayMs,
+        })),
+      );
+    });
     const objects = planned.map(({ id, due }) => ({ id, due }));
     const fingerprint = await digest(JSON.stringify(objects));
     if (
@@ -375,16 +387,6 @@ export async function syncPush(items: LocalReminder[]) {
         "status",
       ));
     }
-    await local.transaction("rw", local.routes, async () => {
-      await local.routes.where("expires").below(now).delete();
-      await local.routes.bulkPut(
-        planned.map(({ id, route, due }) => ({
-          id,
-          route,
-          expires: due + 2 * dayMs,
-        })),
-      );
-    });
     await deviceRequest(device, "sync", {
       previousRevision: revision,
       jobs: objects,

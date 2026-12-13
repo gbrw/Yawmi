@@ -1,5 +1,38 @@
-/* global self, URL */
+/* global self, URL, indexedDB */
 const pushId = /^[A-Za-z0-9_-]{43}$/;
+
+function reminderTitle(id) {
+  return new Promise((resolve) => {
+    const open = indexedDB.open("yawmi-push-private");
+    open.onupgradeneeded = () => open.transaction.abort();
+    open.onerror = open.onblocked = () => resolve(undefined);
+    open.onsuccess = () => {
+      const database = open.result;
+      if (!database.objectStoreNames.contains("routes")) {
+        database.close();
+        resolve(undefined);
+        return;
+      }
+      const request = database
+        .transaction("routes")
+        .objectStore("routes")
+        .get(id);
+      request.onsuccess = () => {
+        const entry = request.result;
+        database.close();
+        resolve(
+          entry?.expires > Date.now() && typeof entry.title === "string"
+            ? entry.title.trim().slice(0, 100) || undefined
+            : undefined,
+        );
+      };
+      request.onerror = () => {
+        database.close();
+        resolve(undefined);
+      };
+    };
+  });
+}
 
 self.addEventListener("push", (event) => {
   event.waitUntil(
@@ -22,10 +55,15 @@ self.addEventListener("push", (event) => {
         .getNotifications?.({ tag })
         .catch(() => []);
       if (existing?.length) return;
-      await self.registration.showNotification("يومي", {
+      const title = data.test
+        ? undefined
+        : await reminderTitle(data.id).catch(() => undefined);
+      await self.registration.showNotification(title ?? "يومي", {
         body: data.test
           ? "وصل إشعار الاختبار من يومي."
-          : "حان وقت تذكير مجدول في يومي.",
+          : title
+            ? "تذكير من يومي."
+            : "حان وقت تذكير مجدول في يومي.",
         icon: "/icon-192.png",
         tag,
         data: { id: data.id },

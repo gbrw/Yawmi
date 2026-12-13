@@ -304,7 +304,10 @@ export function AzkarReader({
       )}
       {message && <p role="alert">{message}</p>}
       <details className="devotional-details">
-        <summary>مصدر الأذكار والمراجعة</summary>
+        <summary>
+          الأذكار الموثّقة ({arabicNumber.format(azkar[group].length)}) وما بقي
+          للمراجعة
+        </summary>
         <p>
           هذه مجموعة منتقاة من الأذكار مع مراجعها. بقي{" "}
           {arabicNumber.format(azkarReview[group].length)} إدخالًا من المجموعة

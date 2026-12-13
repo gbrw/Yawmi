@@ -108,6 +108,10 @@ describe("local notification schedules", () => {
       localInstant(day, 810),
     ]);
     expect(actions[0]?.route).toContain("#tasks/");
+    expect(actions[0]?.title).toBe("خاص");
+    expect(
+      first.find((item) => item.key === `prayer:jumuah:${day}`)?.title,
+    ).toBe("صلاة الجمعة");
     await agenda.saveEntry(
       activity,
       day,
